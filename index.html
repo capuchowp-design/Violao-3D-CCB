@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0e1016"><meta name="description" content="Violão 3D CCB — 480 hinos em tela 16:9: violão folk inteiro com corte meia-lua, soprano com acordes, baixo e fingerstyle, tablatura e letra rolando.">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icons/favicon.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><title>Violão 3D CCB</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="wrap">
+<!-- Tela principal 16:9: abertura com o violão inteiro de costas girando
+     para a frente, painel de tablatura/letra e execução encaixada. -->
+<section class="stage wideStage" id="guitarStage">
+  <div class="screen neck"><canvas id="fretboard" width="1280" height="720" aria-label="Violão folk 3D em tela 16:9"></canvas></div>
+  <span class="sr" id="hymnTitle">Carregando…</span><span class="sr" id="hymnMeta"></span><span class="sr" id="curChord">—</span>
+  <div class="wideControls">
+    <button id="playBtn" aria-label="Tocar">▶</button><button id="stopBtn" aria-label="Parar">■</button><button id="restartBtn" aria-label="Início">↺</button>
+    <div class="progress-wrap"><input class="progress" id="progress" type="range" min="0" max="1000" value="0" aria-label="Posição"></div><div class="time" id="clock">00:00 / 00:00</div>
+    <button id="openHymns">Hinos</button><button id="recordBtn">● Gravar</button><button id="settingsBtn" aria-label="Opções">⚙</button>
+    <button class="mini presentBtn" data-target="guitarStage" title="Tela cheia">⛶</button>
+  </div>
+  <div class="fsbar"><button class="fsPlay" aria-label="Tocar">▶</button><input class="fsProg" type="range" min="0" max="1000" value="0" aria-label="Posição"><span class="fsClock time"></span><select class="camSel" aria-label="Visualização do violão"><option value="play" selected>Execução (zoom nas notas)</option><option value="whole">Violão inteiro</option><option value="body">Caixa folk</option></select><button class="fsExit" aria-label="Sair da tela cheia">✕</button></div>
+</section>
+<div class="status" id="status" aria-live="polite"></div>
+<div class="toolbar discreet"><span class="badge" id="keyBadge">Tom: —</span><span class="badge" id="capoBadge">Capo: —</span>
+<select class="camSel" aria-label="Visualização do violão"><option value="play" selected>Execução (zoom nas notas)</option><option value="whole">Violão inteiro</option><option value="body">Caixa folk</option></select>
+<button id="uploadBtn" title="Abrir um arquivo .mxl / .musicxml seu">Enviar MXL</button><input type="file" id="fileIn" accept=".mxl,.musicxml,.xml" hidden>
+<button id="pdfBtn" title="Imprimir / salvar a tablatura com acordes e letra em PDF">PDF</button><button id="wavBtn" title="Baixar o áudio (.wav)">⬇ WAV</button>
+<button id="installBtn">Instalar</button></div>
+<section class="options" id="options"><div class="optgrid">
+<div class="opt wide"><label>Modo de execução</label><select id="mode">
+<optgroup label="Soprano e acordes"><option value="sacordes" selected>Soprano original + acordes ao fundo</option><option value="sacordes_suave">Soprano original + acordes suaves (dedilhado)</option><option value="simple">Solo + tônica/baixo</option><option value="soponly">Só solo (soprano)</option></optgroup><optgroup label="Fingerstyle"><option value="full">Fingerstyle completo (solo + baixo + dedilhado)</option></optgroup>
+</select></div>
+<div class="opt"><label>Cor de destaque</label><div class="row" style="display:flex;gap:8px;align-items:center"><input type="color" id="accentColor" value="#a6f01e" aria-label="Cor de destaque"><button type="button" data-accent="#a6f01e" style="background:#a6f01e;width:28px;height:28px;border-radius:50%;padding:0" aria-label="Verde-limão"></button><button type="button" data-accent="#ff8c1a" style="background:#ff8c1a;width:28px;height:28px;border-radius:50%;padding:0" aria-label="Laranja"></button><button type="button" data-accent="#2f9bff" style="background:#2f9bff;width:28px;height:28px;border-radius:50%;padding:0" aria-label="Azul"></button><button type="button" data-accent="#a56bff" style="background:#a56bff;width:28px;height:28px;border-radius:50%;padding:0" aria-label="Roxo"></button><button type="button" data-accent="#ff4d7a" style="background:#ff4d7a;width:28px;height:28px;border-radius:50%;padding:0" aria-label="Rosa"></button><button type="button" data-accent="#f2b233" style="background:#f2b233;width:28px;height:28px;border-radius:50%;padding:0" aria-label="Dourado"></button></div></div>
+<div class="opt"><label>Violão</label><select id="guitar"><option value="steel" selected>Aço (folk)</option><option value="nylon">Nylon (clássico)</option></select></div>
+<div class="opt"><label>Qualidade / modo leve</label><select id="qualitySel"><option value="auto" selected>Automática</option><option value="light">Leve (celular fraco)</option><option value="normal">Normal</option><option value="high">Alta</option></select><small>Leve reduz resolução, sombras e desfoque.</small></div>
+<div class="opt"><label>Capotraste</label><select id="capoSel"><option value="auto">Automático</option><option value="0">Sem capo</option><option value="1">Casa 1</option><option value="2">Casa 2</option><option value="3">Casa 3</option><option value="4">Casa 4</option><option value="5">Casa 5</option><option value="6">Casa 6</option><option value="7">Casa 7</option></select></div>
+<div class="opt"><label>Tom / transposição (execução mais fácil)</label><select id="transpose"><option value="0">Tom original</option><option value="-6">-6 semitons (mais grave)</option><option value="-5">-5 semitons</option><option value="-4">-4 semitons</option><option value="-3">-3 semitons</option><option value="-2">-2 semitons (1 tom abaixo)</option><option value="-1">-1 semitom</option><option value="1">+1 semitom</option><option value="2">+2 semitons (1 tom acima)</option><option value="3">+3 semitons</option><option value="4">+4 semitons</option><option value="5">+5 semitons</option><option value="6">+6 semitons (mais agudo)</option></select><button id="easyKeyBtn" type="button">Tom mais fácil</button><small id="easyKeyMsg"></small></div>
+<div class="opt"><label>Velocidade</label><input id="speed" type="range" min="50" max="140" value="100"><small id="speedVal">100%</small></div>
+<div class="opt"><label>Volume</label><input id="volume" type="range" min="0" max="100" value="80"></div>
+<div class="opt"><label>Tela</label><select id="screenMode"><option value="both">Violão + letra/tablatura</option><option value="guitar" selected>Só violão (tela do vídeo)</option><option value="score">Só letra/tablatura</option></select></div>
+<div class="opt"><label>Notação</label><select id="notationMode"><option value="tab">Letra + tablatura (contínua)</option></select></div>
+<div class="opt"><label>Versos</label><select id="verseMode"><option value="one" selected>Um verso só (com coro)</option><option value="full">Hino inteiro (todos os versos)</option></select></div>
+<div class="opt"><label>Letra</label><select id="lyrics"><option value="on">Mostrar</option><option value="off">Ocultar</option></select></div>
+<div class="opt"><label>Mão esquerda</label><select id="leftHand"><option value="on">Mostrar dedos</option><option value="off">Ocultar</option></select></div>
+<div class="opt"><label>Uso offline</label><button id="offlineBtn" type="button">Baixar os 480 hinos e os sons</button><small id="offlineMsg"></small></div>
+</div><p class="footnote">As posições respeitam o alcance da mão: no máximo 4 dedos, abertura de até 4 casas (3 no normal) e pestana só com o indicador. O capotraste automático escolhe a forma de acordes mais fácil sem mudar o tom que você ouve. <a href="privacidade.html">Privacidade</a></p></section>
+<div class="chordbar" id="chordBar"></div>
+<section class="layout" id="mainLayout"><div class="stage" id="scoreStage"><div class="stagehead"><h3 id="scoreHeading">Tablatura</h3><button class="mini presentBtn" data-target="scoreStage" title="Tela cheia em 16:9">⛶ Tela cheia</button></div><div class="screen staff" id="scoreWrap"><div id="scoreHost"></div></div><div class="fsbar"><button class="fsPlay" aria-label="Tocar">▶</button><input class="fsProg" type="range" min="0" max="1000" value="0" aria-label="Posição"><span class="fsClock time"></span><button class="fsExit" aria-label="Sair da tela cheia">✕</button></div><div class="footnote" id="scoreInfo"></div></div>
+</section>
+<div class="footer">Violão 3D CCB • @FingerstyleCCB • 480 hinos • funciona offline</div>
+</main>
+<div class="modal" id="hymnModal"><div class="dialog"><div class="dialog-head"><h2>Selecionar hino</h2><button data-close="hymnModal">✕</button></div><input id="hymnSearch" placeholder="Buscar por número, título ou autor" autocomplete="off"><div class="hymnlist" id="hymnList"></div></div></div>
+<div class="modal" id="wavModal"><div class="dialog"><div class="dialog-head"><h2>Áudio WAV pronto</h2><button data-close="wavModal">✕</button></div><p class="footnote" id="wavInfo"></p><audio id="wavAudio" controls style="width:100%;margin:8px 0"></audio><a id="wavLink" class="btnlink" download>⬇ Salvar arquivo .wav</a><p class="footnote">Se o download não começar sozinho, toque em “Salvar arquivo .wav”.</p></div></div>
+<div class="modal" id="recModal"><div class="dialog"><div class="dialog-head"><h2>Vídeo gravado</h2><button data-close="recModal">✕</button></div><p class="footnote" id="recInfo"></p><video id="recVid" controls playsinline style="width:100%;max-height:55vh;background:#000;border-radius:10px;margin:8px 0"></video><div class="recrow"><button id="recSave">⬇ Salvar</button><button id="recShare" hidden>Compartilhar</button><button data-close="recModal">Fechar</button></div><p class="footnote" id="recMsg" aria-live="polite"></p></div></div>
+
+<script src="js/xml.js"></script><script src="js/mxl.js"></script><script src="js/harmony.js"></script><script src="js/guitar.js"></script><script src="js/fingering.js"></script><script src="js/arrange.js"></script><script src="js/synth.js"></script><script src="js/render.js"></script><script src="js/fretboard.js"></script><script src="js/guitar3d.js"></script><script src="js/player.js"></script><script src="js/pro.js"></script><script src="js/app.js"></script>
+</body></html>
