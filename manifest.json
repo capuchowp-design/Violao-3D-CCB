@@ -4,7 +4,7 @@
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
- "orientation": "landscape",
+ "orientation": "portrait",
  "background_color": "#0e1016",
  "theme_color": "#0e1016",
  "description": "480 hinos no violão folk em 3D, nos modos soprano e acordes, acordes suaves, solo e baixo, só solo e fingerstyle, com tablatura e letra.",

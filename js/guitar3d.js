@@ -664,7 +664,7 @@ precision highp float;void main(){}`); post = prog(PVS, PFS);
         x2.shadowColor = ACC; x2.shadowBlur = 18; x2.fillStyle = ACC;
         x2.fillRect(W/2-70, y0 + (lines.length-1)*lh + lh*.72, 140, 6); x2.shadowBlur = 0;
         try { x2.letterSpacing = '6px'; } catch (e) { }
-        txt('SOLO NO VIOLÃO', W/2, y0 - lh*.95, 22, ACC, 700);
+        txt(this.mode === 'full' ? 'FINGERSTYLE NO VIOLÃO' : this.mode === 'simple' ? 'SOLO E BAIXO NO VIOLÃO' : 'SOLO NO VIOLÃO', W/2, y0 - lh*.95, 22, ACC, 700);
         try { x2.letterSpacing = '0px'; } catch (e) { }
         if (this.introSub) txt(this.introSub, W/2, y0 + (lines.length-1)*lh + lh*.72 + 56, 24, ACC, 600);
         x2.restore();
