@@ -161,5 +161,61 @@
     return { capo: best.capo, table: res };
   }
 
-  DH.harmony = { TYPES, pcName, chordName, normFifths, analyze, chooseCapo, ease, mod };
+  /** Simplifica o acorde para o padrão fingerstyle: só tríade ou sétima
+   * dominante comum (maj7→maj, min7→min, dim→dominante). */
+  function simplifyChord(root, type) {
+    if (type === 'maj7') type = 'maj';
+    else if (type === 'min7') type = 'min';
+    else if (type === 'dim') { root = mod(root - 4, 12); type = '7'; }
+    return { root: mod(root, 12), type };
+  }
+
+  /** Substituto simples (forma aberta ou pestana inicial) para um acorde cuja
+   * forma cairia fora do começo do braço. melW = pesos (duração) por classe
+   * de altura da melodia no trecho; vence quem sustenta a melodia sem choque. */
+  function substituteSimple(shapeRoot, type, melW) {
+    const orig = new Set(TYPES[type].iv.map(i => mod(shapeRoot + i, 12)));
+    let best = null;
+    for (let r = 0; r < 12; r++) for (const ty of ['maj', 'min', '7']) {
+      const cl = DH.guitar.shapeClass(r, ty); if (cl === 'other') continue;
+      const pcs = new Set(TYPES[ty].iv.map(i => mod(r + i, 12)));
+      let sc = 0;
+      pcs.forEach(pc => { if (orig.has(pc)) sc += 2; });
+      if (r === shapeRoot) sc += 1.2;
+      if (ty === type) sc += 0.5;
+      if (cl === 'barre') sc -= 0.35;
+      sc -= ease(r, ty) * 0.25;
+      if (melW) for (let pc = 0; pc < 12; pc++) if (melW[pc]) sc += pcs.has(pc) ? melW[pc] * 1.6 : -melW[pc] * 1.1;
+      if (!best || sc > best.sc) best = { sc, root: r, type: ty };
+    }
+    return best ? { root: best.root, type: best.type } : { root: shapeRoot, type };
+  }
+
+  /** Tom mais fácil para o fingerstyle: mesmo cálculo do botão "Tom mais
+   * fácil" (transposição + capotraste pelos acordes e pelo alcance da
+   * melodia), com penalidade extra para forma fora do começo do braço —
+   * assim o tom escolhido já cai em acordes abertos/pestanas iniciais. */
+  function easyKeyFingerstyle(har, lines) {
+    let best = null;
+    for (let tr = -6; tr <= 6; tr++) {
+      const chords = har.chords.map(c => Object.assign({}, c, { root: mod(c.root + tr, 12) }));
+      const mel = lines.S.map(x => x.p + tr);
+      const mn = Math.min(...mel), mx = Math.max(...mel);
+      const cap = chooseCapo(chords, mn, mx);
+      let cost = cap.table.find(r => r.capo === cap.capo).total + Math.abs(tr) * 0.06;
+      if (mn < 40) cost += (40 - mn) * 0.8;
+      if (mx > 81) cost += (mx - 81) * 0.8;
+      let pen = 0, tot = 0;
+      for (const c0 of chords) {
+        const c = simplifyChord(c0.root, c0.type);
+        const cl = DH.guitar.shapeClass(mod(c.root - cap.capo, 12), c.type);
+        pen += c0.d * (cl === 'other' ? 3 : cl === 'barre' ? 0.35 : 0); tot += c0.d;
+      }
+      cost += pen / Math.max(1, tot);
+      if (!best || cost < best.cost) best = { tr, capo: cap.capo, cost };
+    }
+    return best;
+  }
+
+  DH.harmony = { TYPES, pcName, chordName, normFifths, analyze, chooseCapo, ease, mod, simplifyChord, substituteSimple, easyKeyFingerstyle };
 })(typeof window !== 'undefined' ? window : globalThis);

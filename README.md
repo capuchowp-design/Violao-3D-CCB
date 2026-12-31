@@ -32,8 +32,13 @@ Os mesmos modos do Soprano e Acordes CCB:
   dedilhado (suave) ao fundo.
 - **Solo + baixo** — a melodia com a linha do baixo.
 - **Só solo** — somente a melodia, sem acompanhamento.
-- **Fingerstyle** — arranjo completo de fingerstyle, com cores
-  por voz.
+- **Fingerstyle fácil** — sempre no tom mais fácil, acordes simples do
+  começo do braço (formas abertas e pestanas iniciais como F e Bm),
+  baixo no tempo e acompanhamento repetindo na mesma corda nos
+  contratempos, com cores por voz.
+- **Fingerstyle avançado** — o mesmo padrão, com o acompanhamento em
+  duas cordas alternadas nos contratempos e baixo alternando
+  tônica/quinta.
 
 O acompanhamento só começa junto com a primeira nota da voz solo,
 nunca antes (regra da linha 3D). Um verso só com coro é o padrão,

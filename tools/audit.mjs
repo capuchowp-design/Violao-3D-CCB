@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Violão 3D CCB — auditoria musical dos 480 hinos × 5 modos (Node, sem dependências).
+/* Violão 3D CCB — auditoria musical dos 480 hinos × 6 modos (Node, sem dependências).
  *
  * Como rodar (da raiz do repositório ou de qualquer lugar):
  *   node ~/workspace/violao-3d-repo/tools/audit.mjs
@@ -35,7 +35,7 @@ const TOOLS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(TOOLS_DIR, '..');
 const SOPRANO = path.resolve(REPO, '..', 'soprano-acordes-repo');
 const MODULES = ['xml', 'mxl', 'harmony', 'guitar', 'fingering', 'arrange'];
-const MODES = ['sacordes', 'sacordes_suave', 'simple', 'soponly', 'full'];
+const MODES = ['sacordes', 'sacordes_suave', 'simple', 'soponly', 'fs_easy', 'fs_adv'];
 const OPEN = [64, 59, 55, 50, 45, 40];
 const MAX_ABS_FRET = 19;
 
@@ -132,7 +132,7 @@ const capoDist = {};
 const absFretHist = {};
 const hymnsWithoutLyrics = [];
 let totalNotes = 0, arrangementsOk = 0, arrangementsFailed = 0;
-let lyricEventsTotal = 0, suaveFullIdentical = 0, suaveFullDifferent = [];
+let lyricEventsTotal = 0, suaveFsIdentical = 0, suaveFsDifferent = [];
 const t0 = Date.now();
 
 const noteBrief = n => ({ id: n.id, t: n.t, d: n.d, p: n.p, sp: n.sp, s: n.s, f: n.f, fin: n.fin, pos: n.pos, role: n.role, m: n.m });
@@ -268,11 +268,11 @@ for (const h of catalog) {
 
     const sig = notes.map(n => `${n.t}|${n.p}|${n.s}|${n.f}|${n.role}`).join(';');
     if (mode === 'sacordes_suave') suaveSig = sig;
-    if (mode === 'full') fullSig = sig;
+    if (mode === 'fs_adv') fullSig = sig;
   }
   if (suaveSig !== null && fullSig !== null) {
-    if (suaveSig === fullSig) suaveFullIdentical++;
-    else suaveFullDifferent.push(h.n);
+    if (suaveSig === fullSig) suaveFsIdentical++;
+    else suaveFsDifferent.push(h.n);
   }
   if (!QUIET && h.n % 40 === 0) console.error(`… ${h.n}/${catalog.length} hinos (${((Date.now() - t0) / 1000).toFixed(1)}s)`);
 }
@@ -304,7 +304,7 @@ report.summary = {
   absoluteFretHistogram: Object.fromEntries(Object.entries(absFretHist).sort((a, b) => a[0] - b[0])),
   hymnsWithoutLyrics,
   lyricEventsTotal,
-  suaveVsFull: { identicalArrangements: suaveFullIdentical, differentHymns: suaveFullDifferent },
+  suaveVsFsAdv: { identicalArrangements: suaveFsIdentical, differentHymns: suaveFsDifferent },
   violationsTotal: report.violations.length,
   violationsByType,
   warningsTotal: report.warnings.length,
@@ -318,7 +318,7 @@ fs.writeFileSync(OUT, JSON.stringify(report, null, 2) + '\n');
 
 /* ---------- resumo legível ---------- */
 const S = report.summary;
-console.log('=== Auditoria musical — Violão 3D CCB (480 hinos × 5 modos) ===');
+console.log('=== Auditoria musical — Violão 3D CCB (480 hinos × 6 modos) ===');
 console.log(`Motor: ${Object.entries(moduleSources).map(([k, v]) => `${k} (${v})`).join(', ')}`);
 console.log(`Hinos: ${HINOS}`);
 console.log(`Arranjos: ${S.arrangementsOk}/${S.arrangementsAttempted} ok, ${S.arrangementsFailed} com falha (exceção) — ${S.elapsedSeconds}s`);
@@ -337,7 +337,7 @@ console.log(`Catálogo: ${report.catalog.entries} entradas, erros=${report.catal
   `; autor divergente em ${report.catalog.authorMismatches.length}`);
 if (report.catalog.titleMismatches.length) console.log('  Divergências de título: ' + report.catalog.titleMismatches.map(x => `#${x.n} index="${x.index}" mxl="${x.mxl}" (${x.kind})`).join(' | '));
 if (report.catalog.authorMismatches.length) console.log('  Divergências de autor: ' + report.catalog.authorMismatches.map(x => `#${x.n} index="${x.index}" mxl="${x.mxl}"`).join(' | '));
-console.log(`sacordes_suave × full: arranjos idênticos em ${suaveFullIdentical} hinos; diferentes em ${suaveFullDifferent.length}${suaveFullDifferent.length ? ' (' + suaveFullDifferent.join(', ') + ')' : ''}`);
+console.log(`sacordes_suave × full: arranjos idênticos em ${suaveFsIdentical} hinos; diferentes em ${suaveFsDifferent.length}${suaveFsDifferent.length ? ' (' + suaveFsDifferent.join(', ') + ')' : ''}`);
 console.log(`Violações de nota: ${S.violationsTotal} ${JSON.stringify(violationsByType)}`);
 for (const v of report.violations.slice(0, 50)) console.log(`  VIOLAÇÃO hino ${v.hymn} ${v.mode} ${v.type}: ${v.detail}${v.note ? ' nota=' + JSON.stringify(v.note) : ''}`);
 if (report.violations.length > 50) console.log(`  … e mais ${report.violations.length - 50} violações (todas no JSON)`);

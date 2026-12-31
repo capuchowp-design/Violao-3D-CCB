@@ -50,14 +50,14 @@
     }
     /** modos: full (inteiro), right (mão direita), left (mão esquerda), both (as duas mãos, tela dividida) */
     setCamMode(m) { m = m === 'follow' ? 'left' : m; this.camMode = ['full', 'right', 'left', 'both'].includes(m) ? m : 'full'; this.cams = null; }
-    setNotes(notes, opts) { this.notes = notes.slice().sort((a, b) => a.t - b.t); this.mel = this.notes.filter(isSolo); this.mode = opts.mode || 'sacordes'; this.bass = this.mode === 'simple' ? this.notes.filter(n => n.role === 'bass') : []; this.finger = this.mode === 'full' ? this.notes : null; this.jump = null; this.lastMel = -1; this.type = opts.type; this.capo = opts.capo || 0; this.idx = 0;
+    setNotes(notes, opts) { this.notes = notes.slice().sort((a, b) => a.t - b.t); this.mel = this.notes.filter(isSolo); this.mode = opts.mode || 'sacordes'; this.bass = this.mode === 'simple' ? this.notes.filter(n => n.role === 'bass') : []; this.finger = (this.mode === 'fs_easy' || this.mode === 'fs_adv') ? this.notes : null; this.jump = null; this.lastMel = -1; this.type = opts.type; this.capo = opts.capo || 0; this.idx = 0;
       this.rhN = [[], [], [], []]; (this.finger || this.mel).forEach(n => this.rhN[n.s >= 3 ? 0 : n.s === 2 ? 1 : n.s === 1 ? 2 : 3].push(n)); this.reset(); }
     startIntro(title, sub, num) { this.introT0 = now_s(); this.introTitle = title || ''; this.introSub = sub || ''; this.introNum = num || ''; this.cams = null; }
     introElapsed() { return this.introT0 ? now_s() - this.introT0 : 99; }
     reset() { this.jump = null; this.bidx = 0; this.ballB = null; this.lastMel = -1; this.fing.forEach(f => { f.a = 0; f.on = false; f.px = null; }); this.str.forEach(s => { s.amp = 0; }); this.ob.forEach(o => { o.a = 0; }); this.rh.forEach(r => { r.pulse = 0; }); this.reg = null; this.cams = null; this.rh.forEach(r => { r.y = null; }); }
     pluck(s, t, vel, note) {
       const st = this.str[s];
-      const dim = this.mode === 'full' && DH.voiceDim && note ? DH.voiceDim(note) : 1; // voz não destacada: corda discreta
+      const dim = (this.mode === 'fs_easy' || this.mode === 'fs_adv') && DH.voiceDim && note ? DH.voiceDim(note) : 1; // voz não destacada: corda discreta
       st.amp = Math.min(1, .55 + vel * .7) * dim; st.rt0 = now_s(); st.freq = 8 + (5 - s) * .5;
       const k = s >= 3 ? 0 : s === 2 ? 1 : s === 1 ? 2 : 3; this.rh[k].rt0 = now_s();
     }
@@ -375,7 +375,9 @@
       if (ie2 < 1.7 && this.introTitle) { const al = ie2 < 1.15 ? Math.min(1, ie2 / .35) : Math.max(0, 1 - (ie2 - 1.15) / .55);
         x.save(); x.globalAlpha = al; x.textAlign = 'center';
         x.fillStyle = 'rgba(0,0,0,.45)'; x.fillRect(0, H * .30, W, H * .24);
-        x.fillStyle = '#ff8c1a'; x.font = '800 15px system-ui,sans-serif'; x.fillText(this.introSub, W / 2, H * .375);
+        x.fillStyle = DH.getAccent ? DH.getAccent() : '#ff8c1a'; x.font = '800 15px system-ui,sans-serif';
+        x.fillText(this.mode === 'fs_easy' ? 'FINGERSTYLE FÁCIL NO VIOLÃO' : this.mode === 'fs_adv' ? 'FINGERSTYLE AVANÇADO NO VIOLÃO' : this.mode === 'simple' ? 'SOLO E BAIXO NO VIOLÃO' : 'SOLO NO VIOLÃO', W / 2, H * .375 - 24);
+        x.fillStyle = '#ff8c1a'; x.fillText(this.introSub, W / 2, H * .375);
         if (this.introNum) { x.font = '800 20px system-ui,sans-serif'; x.fillText(this.introNum, W / 2, H * .375 + 26); }
         x.fillStyle = '#fff'; x.shadowColor = 'rgba(0,0,0,.8)'; x.shadowBlur = 12;
         let fs = 34; x.font = '800 ' + fs + 'px system-ui,sans-serif';
@@ -423,7 +425,7 @@
       for (let k = 0; k < 4; k++) {
         const r = this.rh[k]; if (r.y === null) continue; const rr = clamp(9 / s, 6.2, 10);
         if (r.pulse > .02) { x.beginPath(); x.arc(-RH_D[k], r.y, rr * (1.15 + r.pulse * .9), 0, 7); x.lineWidth = Math.max(.8, rr * .12); x.strokeStyle = `rgba(255,255,255,${(.55 * r.pulse).toFixed(2)})`; x.stroke(); }
-        this.bubble(x, -RH_D[k], r.y, rr * (1 + .22 * r.pulse), this.mode === 'full' && r.note && DH.voiceColorOfNote ? DH.voiceColorOfNote(r.note) : RH_COL[k], RH_NAME[k], this.mode === 'full' && r.note && DH.voiceDim ? DH.voiceDim(r.note) : 1); // cor da voz da nota
+        this.bubble(x, -RH_D[k], r.y, rr * (1 + .22 * r.pulse), (this.mode === 'fs_easy' || this.mode === 'fs_adv') && r.note && DH.voiceColorOfNote ? DH.voiceColorOfNote(r.note) : RH_COL[k], RH_NAME[k], (this.mode === 'fs_easy' || this.mode === 'fs_adv') && r.note && DH.voiceDim ? DH.voiceDim(r.note) : 1); // cor da voz da nota
       }
       // mão esquerda (1 2 3 4)
       this.fing.forEach((f, k) => { if (v.k === 'left') return; if (f.a < .02 || f.px === null) return; this.bubble(x, f.px, f.py, clamp(11 / s, 7, 13), LH_COL[k], String(k + 1), Math.min(1, f.a * 1.05)); });
@@ -482,13 +484,13 @@
           const n = this.mel[i]; if (n.t > now + 3.2 / Math.max(.4, this.spb)) break;
           const key = n.s + ':' + n.f; if (i !== ci && seen.has(key)) continue; seen.add(key);
           const pp = posOf(n), r = clamp(14 / s, 4.6, 7.2), isCur = i === ci && curOn;
-          const vcol = this.mode === 'full' && DH.voiceColor ? DH.voiceColor('soprano') : '#ff8c1a';
-          x.save(); x.globalAlpha = (isCur ? 1 : .42) * (this.mode === 'full' && DH.voiceDim ? DH.voiceDim(n) : 1); // prévia discreta; destaque só tocando
+          const vcol = (this.mode === 'fs_easy' || this.mode === 'fs_adv') && DH.voiceColor ? DH.voiceColor('soprano') : '#ff8c1a';
+          x.save(); x.globalAlpha = (isCur ? 1 : .42) * ((this.mode === 'fs_easy' || this.mode === 'fs_adv') && DH.voiceDim ? DH.voiceDim(n) : 1); // prévia discreta; destaque só tocando
           if (isCur) { x.shadowColor = vcol; x.shadowBlur = 13 / s; }
           x.beginPath(); x.arc(pp.x, pp.y, r, 0, 7);
           x.fillStyle = isCur ? vcol : 'rgba(8,7,6,.92)'; x.fill();
-          x.lineWidth = Math.max(1.4, 2.6 / s); x.strokeStyle = isCur ? '#fff' : (this.mode === 'full' && DH.desatColor ? DH.desatColor(vcol) : 'rgba(255,255,255,.92)'); x.stroke();
-          x.shadowBlur = 0; x.fillStyle = isCur ? '#1a1206' : (this.mode === 'full' && DH.desatColor ? DH.desatColor(vcol) : '#fff');
+          x.lineWidth = Math.max(1.4, 2.6 / s); x.strokeStyle = isCur ? '#fff' : ((this.mode === 'fs_easy' || this.mode === 'fs_adv') && DH.desatColor ? DH.desatColor(vcol) : 'rgba(255,255,255,.92)'); x.stroke();
+          x.shadowBlur = 0; x.fillStyle = isCur ? '#1a1206' : ((this.mode === 'fs_easy' || this.mode === 'fs_adv') && DH.desatColor ? DH.desatColor(vcol) : '#fff');
           x.font = `800 ${(r * 1.05).toFixed(2)}px system-ui,sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
           x.save(); x.translate(pp.x, pp.y); x.rotate(-cam.a); x.fillText(n.f === 0 ? '0' : String(n.f), 0, r * .05); x.restore(); x.textBaseline = 'alphabetic';
           if (isCur && n.f > 0) { // número da casa grande, laranja, ao lado (lado dos números das casas)
@@ -524,7 +526,7 @@
         }
       }
       // bolinha do soprano de pingue-pongue + rastro + anel de impacto no pouso
-      if (this.ball && this.mode !== 'full' && v.k !== 'right' && this.introElapsed() >= 1.3) {
+      if (this.ball && (this.mode !== 'fs_easy' && this.mode !== 'fs_adv') && v.k !== 'right' && this.introElapsed() >= 1.3) {
         const b = this.ball, lift = 12 / Math.max(1, s * .5);
         const arcPt = u => { const h = Math.sin(Math.PI * u) * lift; return { x: b.from.x + (b.to.x - b.from.x) * u + h * .82, y: b.from.y + (b.to.y - b.from.y) * u + h * .57 }; };
         x.save(); x.lineCap = 'round';
@@ -590,7 +592,7 @@
     return null;
   };
   Fretboard.prototype.overlay = function () { // legenda clicável das cores POR VOZ, também na reserva 2D
-    this.legendHits = null; this.voiceHits = null; if (this.mode !== 'full') return;
+    this.legendHits = null; this.voiceHits = null; if ((this.mode !== 'fs_easy' && this.mode !== 'fs_adv')) return;
     const x = this.x, W = this.c.width, H = this.c.height, S = W / 720;
     const rr = (a, b, w, h, r) => { x.beginPath(); if (x.roundRect) x.roundRect(a, b, w, h, r); else x.rect(a, b, w, h); };
     const VF = DH.VOICE_FILTERS || [{ key: 'soprano', label: 'Soprano' }, { key: 'bass', label: 'Baixo' }, { key: 'inner', label: 'Acompanhamento' }];

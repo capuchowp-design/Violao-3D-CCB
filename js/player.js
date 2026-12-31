@@ -119,7 +119,7 @@
       // fingerstyle com voz destacada (Baixo/Soprano/Acompanhamento):
       // som dela evidente, das outras duas mais baixo — independente do dedo
       let fingerGain = 1;
-      if (this.mode === 'full' && DH.getVoiceSolo && DH.getVoiceSolo())
+      if ((this.mode === 'fs_easy' || this.mode === 'fs_adv') && DH.getVoiceSolo && DH.getVoiceSolo())
         fingerGain = DH.voiceOfNote(n) === DH.getVoiceSolo() ? 1.35 : 0.16;
       const vel = (lead ? .95 : n.role === 'bass' ? .8 : .52) * (0.92 + rnd() * .14) * (entry.sampled ? SAMPLE_GAIN : 1) * fingerGain;
       // dedilhado: ordem polegar → dedos, com micro-atrasos

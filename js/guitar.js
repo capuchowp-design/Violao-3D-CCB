@@ -70,6 +70,21 @@
     return { root, type, frets, fingers, barre, start };
   }
 
+  /* Classe da forma para o padrão fingerstyle de W: 'open' = forma aberta de
+     iniciante (C, G, D, A, E, Am, Em, Dm, G7, D7, A7, E7, B7, C7);
+     'barre' = pestana inicial (F, Bm, F#m, B, Bb7...: pestana na casa 1-2,
+     forma até a casa 4); 'other' = o resto (evitar/substituir). */
+  const OPEN_KEYS = new Set(['0|maj', '2|maj', '4|maj', '7|maj', '9|maj', '9|min', '4|min', '2|min',
+    '0|7', '2|7', '4|7', '7|7', '9|7', '11|7']);
+  function shapeClass(root, type) {
+    if (OPEN_KEYS.has(root + '|' + type)) return 'open';
+    const sh = chordShape(root, type);
+    const mx = Math.max(...sh.frets);
+    const barreF = sh.barre ? sh.barre.fret : null;
+    if (mx <= 4 && (barreF === null || barreF <= 2)) return 'barre';
+    return 'other';
+  }
+
   /** Posições (corda, casa) possíveis para um tom MIDI. */
   const posCache = new Map();
   function positions(p) {
@@ -77,5 +92,5 @@
     for (let s = 0; s < 6; s++) { const f = p - OPEN[s]; if (f >= 0 && f <= MAXFRET) r.push({ s, f }); }
     posCache.set(p, r); return r;
   }
-  DH.guitar = { OPEN, STRING_NAMES, MAXFRET, chordShape, positions, mod, LOW: 40, HIGH: 64 + MAXFRET };
+  DH.guitar = { OPEN, STRING_NAMES, MAXFRET, chordShape, shapeClass, positions, mod, LOW: 40, HIGH: 64 + MAXFRET };
 })(typeof window !== 'undefined' ? window : globalThis);

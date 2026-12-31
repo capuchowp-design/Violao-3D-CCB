@@ -61,7 +61,10 @@
       for (const pc of pitches) for (const ps of DH.guitar.positions(pc.p - (o.capo || 0))) {
         let c = pc.cost + roleCost(g.role, ps.s) * (o.roleWeight === undefined ? 1 : o.roleWeight);
         // melodia: evitar corda solta longe da região — preferir mesma região em outra corda (pedido W, hino 063)
-        if (g.role === 'melody' || g.role === 'solo') c += ps.f === 0 ? 2.6 : 0.03 * ps.f + (ps.f > 10 ? 0.10 * (ps.f - 10) : 0);
+        if (g.role === 'melody' || g.role === 'solo') {
+          if (o.fsMelody) c += ps.f === 0 ? 0.4 : 0.10 * ps.f + (ps.f > 5 ? 0.45 * (ps.f - 5) : 0); // fingerstyle: melodia perto das formas simples (começo do braço)
+          else c += ps.f === 0 ? 2.6 : 0.03 * ps.f + (ps.f > 10 ? 0.10 * (ps.f - 10) : 0);
+        }
         else c += ps.f === 0 ? -0.45 : 0.06 * ps.f + (ps.f > 7 ? 0.08 * (ps.f - 7) : 0) + (ps.f > 12 ? 0.35 * (ps.f - 12) : 0);
         g.opts.push({ p: pc.p, s: ps.s, f: ps.f, c });
       }

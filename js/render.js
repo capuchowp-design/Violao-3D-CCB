@@ -68,7 +68,7 @@
     const M = sc.measures; const verseSet = new Set(); arr.notes.forEach(n => { if (n.lyrs) Object.keys(n.lyrs).forEach(k => verseSet.add(k)); else if (n.lyr) verseSet.add('1'); });
     const verses = [...verseSet].sort((x, y) => x - y); const lyrOn = !!o.lyrics && verses.length > 0;
     const singleVoice = !arr.notes.some(n => n.voice === 2);
-    const trueDur = { 1: true, 2: !(arr.info.mode === 'full' || arr.info.mode === 'simple') };
+    const trueDur = { 1: true, 2: !((arr.info.mode === 'fs_easy' || arr.info.mode === 'fs_adv') || arr.info.mode === 'simple') };
     const per = buildMeasures(sc, arr, trueDur);
     const meas = [];
     M.forEach((m, mi) => {

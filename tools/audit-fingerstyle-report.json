@@ -1,0 +1,315 @@
+{
+  "generatedAt": "2026-12-31T03:14:57.161Z",
+  "hymns": 480,
+  "trDist": {
+    "0": 146,
+    "1": 14,
+    "2": 87,
+    "3": 1,
+    "4": 8,
+    "-1": 173,
+    "-3": 38,
+    "-2": 13
+  },
+  "capoDist": {
+    "0": 480
+  },
+  "failures": [],
+  "hymnsWithOtherForm": [],
+  "hymnsWithSubstitution": 27,
+  "modes": {
+    "fs_easy": {
+      "arrangements": 480,
+      "notes": 87020,
+      "melody": 33534,
+      "bass": 24551,
+      "inner": 28935,
+      "innerOffbeat": 28935,
+      "splits": 0,
+      "skipped": 5494,
+      "skippedCollision": 12,
+      "skippedSpan": 5371,
+      "substitutedSpans": 34,
+      "collisions": 0,
+      "accBeforeSolo": 0,
+      "melodyMismatch": [],
+      "melodyOctaveShifted": 0,
+      "maxHandSpan": 4,
+      "maxFingers": 2,
+      "spanViolations": 0,
+      "spansWithInner": 14247,
+      "innerStringsPerSpan": {
+        "1": 13823,
+        "2": 424
+      },
+      "spansBothStrings": 424,
+      "spansEligibleBoth": 8641,
+      "innerStringChanges": 1833,
+      "innerRepeats": 26622,
+      "bassRoot": 20956,
+      "bassFifth": 3595,
+      "bassOther": 0,
+      "formClassSpans": {
+        "open": 13979,
+        "barre": 517
+      },
+      "formClassDur": {
+        "open": 30930,
+        "barre": 922.5
+      },
+      "maxShapeFret": 4,
+      "innerOffbeatPct": 100,
+      "formClassSpanPct": {
+        "open": 96.4,
+        "barre": 3.6
+      },
+      "formClassDurPct": {
+        "open": 97.1,
+        "barre": 2.9
+      },
+      "bothStringsPct": 4.9,
+      "sameStringRepeatPct": 93.6,
+      "formsSorted": [
+        [
+          "G",
+          4092
+        ],
+        [
+          "D",
+          3104
+        ],
+        [
+          "C",
+          1717
+        ],
+        [
+          "D7",
+          1203
+        ],
+        [
+          "A7",
+          928
+        ],
+        [
+          "A",
+          847
+        ],
+        [
+          "G7",
+          474
+        ],
+        [
+          "Am",
+          414
+        ],
+        [
+          "Em",
+          396
+        ],
+        [
+          "E7",
+          301
+        ],
+        [
+          "F",
+          225
+        ],
+        [
+          "E",
+          183
+        ],
+        [
+          "Dm",
+          170
+        ],
+        [
+          "Bm",
+          147
+        ],
+        [
+          "B7",
+          132
+        ],
+        [
+          "B",
+          66
+        ],
+        [
+          "F#m",
+          37
+        ],
+        [
+          "F#7",
+          30
+        ],
+        [
+          "C7",
+          18
+        ],
+        [
+          "Fm",
+          8
+        ],
+        [
+          "F#",
+          2
+        ],
+        [
+          "Bb7",
+          1
+        ],
+        [
+          "Bbm",
+          1
+        ]
+      ]
+    },
+    "fs_adv": {
+      "arrangements": 480,
+      "notes": 95316,
+      "melody": 33534,
+      "bass": 25406,
+      "inner": 36376,
+      "innerOffbeat": 36376,
+      "splits": 2747,
+      "skipped": 4801,
+      "skippedCollision": 14,
+      "skippedSpan": 4672,
+      "substitutedSpans": 34,
+      "collisions": 0,
+      "accBeforeSolo": 0,
+      "melodyMismatch": [],
+      "melodyOctaveShifted": 0,
+      "maxHandSpan": 4,
+      "maxFingers": 2,
+      "spanViolations": 0,
+      "spansWithInner": 14316,
+      "innerStringsPerSpan": {
+        "1": 5207,
+        "2": 9091,
+        "3": 18
+      },
+      "spansBothStrings": 9109,
+      "spansEligibleBoth": 9805,
+      "innerStringChanges": 28434,
+      "innerRepeats": 7462,
+      "bassRoot": 15723,
+      "bassFifth": 9683,
+      "bassOther": 0,
+      "formClassSpans": {
+        "open": 13979,
+        "barre": 517
+      },
+      "formClassDur": {
+        "open": 30930,
+        "barre": 922.5
+      },
+      "maxShapeFret": 4,
+      "innerOffbeatPct": 100,
+      "formClassSpanPct": {
+        "open": 96.4,
+        "barre": 3.6
+      },
+      "formClassDurPct": {
+        "open": 97.1,
+        "barre": 2.9
+      },
+      "bothStringsPct": 92.9,
+      "sameStringRepeatPct": 20.8,
+      "formsSorted": [
+        [
+          "G",
+          4092
+        ],
+        [
+          "D",
+          3104
+        ],
+        [
+          "C",
+          1717
+        ],
+        [
+          "D7",
+          1203
+        ],
+        [
+          "A7",
+          928
+        ],
+        [
+          "A",
+          847
+        ],
+        [
+          "G7",
+          474
+        ],
+        [
+          "Am",
+          414
+        ],
+        [
+          "Em",
+          396
+        ],
+        [
+          "E7",
+          301
+        ],
+        [
+          "F",
+          225
+        ],
+        [
+          "E",
+          183
+        ],
+        [
+          "Dm",
+          170
+        ],
+        [
+          "Bm",
+          147
+        ],
+        [
+          "B7",
+          132
+        ],
+        [
+          "B",
+          66
+        ],
+        [
+          "F#m",
+          37
+        ],
+        [
+          "F#7",
+          30
+        ],
+        [
+          "C7",
+          18
+        ],
+        [
+          "Fm",
+          8
+        ],
+        [
+          "F#",
+          2
+        ],
+        [
+          "Bb7",
+          1
+        ],
+        [
+          "Bbm",
+          1
+        ]
+      ]
+    }
+  }
+}

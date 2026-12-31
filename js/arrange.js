@@ -45,8 +45,224 @@
     return P;
   }
 
+
+  /* ---------- Fingerstyle padronizado (pedido de W, 2026-12-31) ----------
+   * Dois modos sobre as MESMAS formas de acorde simples do começo do braço
+   * (abertas de iniciante e pestanas iniciais F/Bm etc.), com o acompanhamento
+   * gerado da forma do acorde — não mais das vozes internas adaptadas:
+   *  - fs_easy (fácil): baixo no tempo (tônica; quinta simples no 3º tempo
+   *    do 4/4) e acompanhamento REPETINDO NA MESMA CORDA nos CONTRATEMPOS
+   *    (o "e" entre tempos; nos compostos 6/8 etc., a 1ª subdivisão após o
+   *    tempo pontuado). A corda é escolhida por trecho de acorde e mantida
+   *    entre acordes sempre que a nota serve aos dois.
+   *  - fs_adv (avançado): acompanhamento em DUAS CORDAS nos contratempos,
+   *    alternando uma corda em cada contratempo (nos compostos, as duas
+   *    subdivisões do tempo pontuado); dividir o contratempo em dois toques
+   *    só em nota longa da melodia, quando cabe sem embolar. Baixo alterna
+   *    tônica/quinta.
+   * Toque que cairia na corda da melodia naquele instante, ou exigiria
+   * abertura de mão impossível junto da melodia, é pulado (contado em
+   * info.fs). Acompanhamento nunca antes da primeira nota do solo. */
+  const isFs = mode => mode === 'fs_easy' || mode === 'fs_adv';
+
+  function buildFingerstyle(sc, lines, har, opts, mode, capo, tr) {
+    const adv = mode === 'fs_adv';
+    const LO = DH.guitar.LOW + capo, HI = 81 + capo;
+    const fifths = DH.harmony.normFifths(sc.fifths + 7 * tr);
+    const measureOf = t => { const M = sc.measures; let lo = 0, hi = M.length - 1; while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (M[mid].start <= t + EPS) lo = mid; else hi = mid - 1; } return lo; };
+
+    /* melodia íntegra no tom escolhido, digitada perto do começo do braço */
+    const melRaw = lines.S.map(n => Object.assign({}, n, { p: n.p + tr }));
+    const mel = fitLine(melRaw, LO, HI);
+    const melItems = mel.map((n, i) => ({ id: i, t: n.t, d: n.d, hold: n.d, p: n.p, role: 'melody', voice: 1, pri: 0, drop: null, alts: [] }));
+    const melRes = DH.fingering.solve(melItems, { capo, fsMelody: true });
+    const notes = [];
+    mel.forEach((n, i) => {
+      const r = melRes.get(i);
+      notes.push({ id: i, t: n.t, d: n.d, hold: n.d, ring: n.d, p: r.p, sp: r.p - capo, role: 'melody', voice: 1,
+        s: r.s, f: r.f, fin: r.fin, pos: r.pos, m: measureOf(n.t), lyr: n.lyr, lyrs: n.lyrs, fm: n.fm,
+        rel: true, adapted: n.adapted || r.adapted || undefined,
+        st: (n.st && r.p === n.p && !tr) ? n.st : undefined, al: (n.st && r.p === n.p && !tr) ? n.al : undefined });
+    });
+    const melNotes = notes.slice();
+    const firstMelT = melNotes.length ? melNotes[0].t : 0;
+    const lastMelEnd = melNotes.length ? Math.max(...melNotes.map(n => n.t + n.d)) : 0;
+    const melAt = t => melNotes.find(n => n.t <= t + EPS && n.t + n.d > t + EPS) || null;
+
+    /* acordes simplificados + forma simples (substitui forma fora do padrão) */
+    const spans = har.chords.map((c, idx) => {
+      const simp = DH.harmony.simplifyChord(mod(c.root + tr, 12), c.type);
+      let shapeRoot = mod(simp.root - capo, 12), type = simp.type, substituted = false;
+      if (DH.guitar.shapeClass(shapeRoot, type) === 'other') {
+        const melW = new Array(12).fill(0);
+        for (const n of melNotes) {
+          const ov = Math.min(n.t + n.d, c.t + c.d) - Math.max(n.t, c.t);
+          if (ov > EPS) melW[mod(n.p - capo, 12)] += ov;
+        }
+        const sub = DH.harmony.substituteSimple(shapeRoot, type, melW);
+        shapeRoot = sub.root; type = sub.type; substituted = true;
+      }
+      const soundRoot = mod(shapeRoot + capo, 12);
+      return { idx, t: c.t, d: c.d, m: c.m, root: soundRoot, type, shapeRoot,
+        name: ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'][shapeRoot] + DH.harmony.TYPES[type].suf,
+        sound: DH.harmony.chordName(soundRoot, type, fifths),
+        shape: DH.guitar.chordShape(shapeRoot, type),
+        cls: DH.guitar.shapeClass(shapeRoot, type), substituted };
+    });
+    const spanAt = t => { let lo = 0, hi = spans.length - 1; while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (spans[mid].t <= t + EPS) lo = mid; else hi = mid - 1; } return spans[lo]; };
+
+    /* cordas da forma: s 0=1ª … 5=6ª; shape.frets/fingers vêm 6ª→1ª */
+    const shapeStrings = sp => {
+      const out = [];
+      for (let s = 0; s < 6; s++) {
+        const f = sp.shape.frets[5 - s]; if (f < 0) continue;
+        out.push({ s, f, fin: sp.shape.fingers[5 - s] || 0, p: DH.guitar.OPEN[s] + f + capo });
+      }
+      return out;
+    };
+    const innerCands = sp => shapeStrings(sp).filter(x => x.s >= 1 && x.s <= 3 && x.f <= 4)
+      .sort((a, b) => ({ 2: 0, 3: 1, 1: 2 }[a.s] - { 2: 0, 3: 1, 1: 2 }[b.s]));
+    const bassCands = (sp, pc) => {
+      const cands = shapeStrings(sp).filter(x => x.s >= 3 && mod(x.p, 12) === pc)
+        .map(x => Object.assign({ inShape: true }, x));
+      for (const s of [5, 4]) { // baixo comum fora da forma (ex.: C com baixo Sol na 6ª casa 3)
+        const f = mod(pc - DH.guitar.OPEN[s] - capo, 12);
+        if (f <= 3 && !cands.some(x => x.s === s)) cands.push({ s, f, fin: f === 0 ? 0 : (s === 5 ? 3 : 2), p: DH.guitar.OPEN[s] + f + capo, inShape: false });
+      }
+      cands.sort((a, b) => ((a.f === 0 ? 0 : 1) - (b.f === 0 ? 0 : 1)) || (b.s - a.s) || ((b.inShape ? 1 : 0) - (a.inShape ? 1 : 0)) || (Math.abs(a.f - 3) - Math.abs(b.f - 3)));
+      return cands;
+    };
+    const bassCand = (sp, pc) => bassCands(sp, pc)[0] || null;
+
+    /* grade de ataques: baixo nos tempos, acompanhamento nos contratempos */
+    const attacks = []; // {t, kind:'bass'|'inner', beatIdx, offbeat, split, mi}
+    sc.measures.forEach((M, mi) => {
+      const inf = DH.mxl.meterInfo(M.beatsEff, M.beatTypeEff);
+      const shift = (mi === 0 && M.len < inf.bar - EPS) ? inf.bar - M.len : 0;
+      const beatOffs = [];
+      if (inf.pulse === 1.5) for (let o = 0; o < inf.bar - EPS; o += 1.5) beatOffs.push(o);
+      else for (let o = 0; o < inf.bar - EPS; o += 1) beatOffs.push(o);
+      beatOffs.forEach((o, bi) => {
+        const bo = o - shift;
+        if (bo >= -EPS && bo < M.len - EPS) attacks.push({ t: M.start + Math.max(0, bo), kind: 'bass', beatIdx: bi, offbeat: false, mi, pulse: inf.pulse });
+        const offs = inf.pulse === 1.5 ? (adv ? [0.5, 1.0] : [0.5]) : [0.5];
+        for (const d of offs) {
+          const oo = o + d - shift;
+          if (oo >= -EPS && oo < M.len - EPS) attacks.push({ t: M.start + Math.max(0, oo), kind: 'inner', beatIdx: bi, offbeat: true, mi, pulse: inf.pulse });
+        }
+      });
+    });
+    attacks.sort((a, b) => a.t - b.t || (a.kind === 'bass' ? -1 : 1));
+    /* avançado: dividir o contratempo só em nota longa da melodia */
+    if (adv) {
+      const splits = [];
+      for (const a of attacks) {
+        if (a.kind !== 'inner' || a.pulse === 1.5) continue; // composto já tem as duas subdivisões
+        const m = melAt(a.t);
+        if (!m || m.d < 2 || m.t + m.d < a.t + 0.5 - EPS) continue;
+        if (melNotes.some(n => n.t > a.t + EPS && n.t < a.t + 0.5 - EPS)) continue;
+        if (splits.some(x => x.mi === a.mi)) continue; // no máximo uma divisão por compasso
+        splits.push({ t: a.t + 0.25, kind: 'inner', beatIdx: a.beatIdx, offbeat: true, split: true, mi: a.mi });
+      }
+      attacks.push(...splits); attacks.sort((a, b) => a.t - b.t);
+    }
+
+    /* escolha das cordas de acompanhamento por trecho de acorde */
+    const innerAttacks = attacks.filter(a => a.kind === 'inner');
+    const collides = (t, s) => { const m = melAt(t); return !!m && m.s === s; };
+    const spanInner = new Map(); let prevEasy = null, prevPair = null;
+    for (const sp of spans) {
+      const atts = innerAttacks.filter(a => spanAt(a.t) === sp);
+      const cands = innerCands(sp);
+      if (!cands.length) { spanInner.set(sp.idx, []); continue; }
+      const score = x => atts.filter(a => collides(a.t, x.s)).length * 10
+        + ({ 2: 0, 3: 0.3, 1: 0.6 }[x.s] || 1) + (x.f === 0 ? -0.9 : x.f * 0.12);
+      if (!adv) {
+        let best = null;
+        for (const x of cands) {
+          const sc2 = score(x) + (prevEasy !== null && x.s !== prevEasy ? 0.8 : 0);
+          if (!best || sc2 < best.sc2) best = { x, sc2 };
+        }
+        spanInner.set(sp.idx, [best.x]); prevEasy = best.x.s;
+      } else {
+        let best = null;
+        const combos = [];
+        for (let i = 0; i < cands.length; i++) for (let j = i + 1; j < cands.length; j++) combos.push([cands[i], cands[j]]);
+        if (!combos.length) combos.push([cands[0]]);
+        for (const pair of combos) {
+          let sc2 = pair.reduce((a, x) => a + score(x), 0);
+          if (prevPair) sc2 += pair.filter(x => !prevPair.includes(x.s)).length * 0.5;
+          if (!best || sc2 < best.sc2) best = { pair, sc2 };
+        }
+        spanInner.set(sp.idx, best.pair); prevPair = best.pair.map(x => x.s);
+      }
+    }
+
+    /* monta baixo + acompanhamento, pulando toque inviável/colidindo */
+    const info = { mode, capo, adapted: 0, dropped: 0, tr,
+      fs: { bass: 0, inner: 0, innerOffbeat: 0, splits: 0, skipped: 0, skippedCollision: 0, skippedSpan: 0,
+        substitutedSpans: spans.filter(s => s.substituted).length } };
+    let nextId = melNotes.length;
+    const handOk = (t, x) => {
+      const m = melAt(t);
+      const pressed = [];
+      if (x.f > 0) pressed.push({ s: x.s, f: x.f });
+      const openS = x.f === 0 ? [x.s] : [];
+      if (m && m.f > 0) pressed.push({ s: m.s, f: m.f });
+      if (m && m.f === 0) openS.push(m.s);
+      if (!pressed.length) return true;
+      const fs2 = pressed.map(p => p.f);
+      if (Math.max(...fs2) - Math.min(...fs2) > 4) return false;
+      return DH.fingering.neededFingers(pressed, openS, Math.min(...fs2)) <= 4;
+    };
+    const innerCountByMeasure = new Map();
+    attacks.forEach((a, ai) => {
+      if (a.t < firstMelT - EPS || a.t >= lastMelEnd - EPS) { info.fs.skipped++; return; }
+      const sp = spanAt(a.t); if (!sp) { info.fs.skipped++; return; }
+      let x = null, role = a.kind === 'bass' ? 'bass' : 'inner';
+      const m = melAt(a.t);
+      const melEnding = m && a.kind === 'inner' && (m.t + m.d - a.t) <= 0.5 + EPS;
+      const usable = cand => cand && !(m && (m.s === cand.s || m.p === cand.p)) && (handOk(a.t, cand) || melEnding);
+      if (a.kind === 'bass') {
+        const chordStart = Math.abs(sp.t - a.t) < 0.26;
+        const fifth = !chordStart && (adv ? a.beatIdx % 2 === 1 : a.beatIdx === 2);
+        const list = [...bassCands(sp, mod(sp.root + (fifth ? 7 : 0), 12)), ...bassCands(sp, sp.root)];
+        x = list.find(usable) || list[0] || null;
+      } else {
+        const pair = spanInner.get(sp.idx) || [];
+        if (!pair.length) { info.fs.skipped++; return; }
+        if (!adv) {
+          x = usable(pair[0]) ? pair[0] : (innerCands(sp).find(usable) || pair[0]);
+        } else {
+          const k = innerCountByMeasure.get(a.mi) || 0;
+          innerCountByMeasure.set(a.mi, k + 1);
+          const ordered = pair.map((_, i) => pair[(k + i) % pair.length]);
+          x = ordered.find(usable) || innerCands(sp).find(usable) || ordered[0];
+        }
+      }
+      if (!x) { info.fs.skipped++; return; }
+      if (m && (m.s === x.s || m.p === x.p)) { info.fs.skipped++; info.fs.skippedCollision++; return; }
+      if (!handOk(a.t, x) && !melEnding) { info.fs.skipped++; info.fs.skippedSpan++; return; }
+      const nxt = attacks.slice(ai + 1).find(y => y.kind === a.kind && y.t > a.t + EPS);
+      const iv = nxt ? Math.min(nxt.t - a.t, 2) : 1;
+      notes.push({ id: nextId++, t: a.t, d: Math.max(0.25, iv), hold: Math.min(iv, 1), ring: Math.min(2, iv + 0.5),
+        p: x.p, sp: x.p - capo, role, voice: 2, s: x.s, f: x.f, fin: x.f > 0 ? Math.max(1, x.fin || 1) : 0,
+        pos: Math.max(1, x.f || 1), m: measureOf(a.t), rel: false,
+        accKind: a.kind, offbeat: !!a.offbeat, split: !!a.split, spanIdx: sp.idx, shapeName: sp.name });
+      if (a.kind === 'bass') info.fs.bass++;
+      else { info.fs.inner++; if (a.offbeat) info.fs.innerOffbeat++; if (a.split) info.fs.splits++; }
+    });
+    notes.sort((a, b) => a.t - b.t || b.p - a.p);
+    info.adaptedNotes = notes.filter(n => n.adapted).length;
+    info.dropped = info.fs.skipped;
+    const used = new Map();
+    spans.forEach(s => { const k = s.shapeRoot + '|' + s.type; if (!used.has(k)) used.set(k, { name: s.name, sound: s.sound, shape: s.shape, cls: s.cls, count: 0 }); used.get(k).count++; });
+    return { notes, chords: spans, shapes: [...used.values()], capo, fifths, info, stats: melRes.stats };
+  }
+
   function build(sc, lines, har, opts) {
-    const mode = opts.mode || 'full'; const capo = opts.capo || 0; const tr = opts.transpose || 0;
+    const mode = opts.mode === 'full' ? 'fs_adv' : (opts.mode || 'fs_adv'); const capo = opts.capo || 0; const tr = opts.transpose || 0;
+    if (isFs(mode)) return buildFingerstyle(sc, lines, har, opts, mode, capo, tr);
     const LO = DH.guitar.LOW + capo, HI = 81 + capo; // faixa SONORA
     const tp = n => Object.assign({}, n, { p: n.p + tr }, tr ? { st: undefined, al: undefined } : {});
     const L = {}; for (const v of ['S', 'A', 'T', 'B']) L[v] = lines[v].map(tp);
@@ -123,7 +339,7 @@
         let p = a.k === 'b' && sp.t < a.t - EPS ? sp.alt : sp.bass; if (a.k === 'b' && Math.abs(sp.t - a.t) < EPS) p = sp.bass;
         const e = add({ t: a.t, d: Math.min(iv, 4), hold: Math.min(iv, 2), ring: Math.min(iv * 1.0, 3), p, role: 'bass', voice: 2, pri: 1, drop: 8, alts: alts(1.6).map(x => ({ p: p + x.p, cost: x.cost })).filter(x => x.p >= LO && x.p <= HI), rel: false });
       });
-      if (mode === 'full' || mode === 'sacordes' || mode === 'sacordes_suave') {
+      if (mode === 'sacordes' || mode === 'sacordes_suave') {
         inAtt.forEach((a, i) => {
           const sp = chordAt(a.t); const p = sp.inner[a.k === 'i1' ? 0 : 1]; if (p === null || p === undefined) return;
           // não colide com a melodia: se a nota da melodia agora for menor que p+3, descarta
@@ -150,5 +366,5 @@
     return { notes, chords: spans, shapes: [...used.values()], capo, fifths, info, stats: res.stats };
   }
 
-  DH.arrange = { build, fitLine, patternFor };
+  DH.arrange = { build, fitLine, patternFor, isFs };
 })(typeof window !== 'undefined' ? window : globalThis);

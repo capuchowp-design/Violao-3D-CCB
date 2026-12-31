@@ -10,6 +10,7 @@
   const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const status = (m) => { $('#status').textContent = m || ''; };
   const fmt = s => { s = Math.max(0, Math.floor(s)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+  const isFsMode = m => m === 'fs_easy' || m === 'fs_adv';
   const KEYNAMES = { major: ['Dó', 'Réb', 'Ré', 'Mib', 'Mi', 'Fá', 'Fá♯', 'Sol', 'Láb', 'Lá', 'Sib', 'Si'], minor: ['Dó', 'Dó♯', 'Ré', 'Mib', 'Mi', 'Fá', 'Fá♯', 'Sol', 'Sol♯', 'Lá', 'Sib', 'Si'] };
 
   /* ---------- carregamento ---------- */
@@ -53,6 +54,7 @@
     $('#hymnTitle').textContent = title; $('#hymnMeta').textContent = [meta.n ? 'Hino ' + meta.n : '', author || (meta.user ? 'Arquivo enviado por você' : '')].filter(Boolean).join(' · ');
     document.title = title + ' • Violão 3D CCB';
     st.har = DH.harmony.analyze(sc, st.lines);
+    if (isFsMode($('#mode').value)) applyEasyKeyFingerstyle(); // fingerstyle sempre no tom mais fácil
     rebuild(true);
   }
 
@@ -74,7 +76,7 @@
       const arr = DH.arrange.build(st.sc, st.lines, st.har, o); st.arr = arr; st.opts = o;
       const single = ['S', 'A', 'T', 'B'].includes(o.mode); if (single) { arr.chords = []; arr.shapes = []; }
       updateBadges(arr, o); drawScoreAndChords(); fb.setNotes(arr.notes, { type: $('#guitar').value, capo: arr.capo, mode: o.mode });
-      player.mode = o.mode; if (o.mode !== 'full' && DH.setVoiceSolo) DH.setVoiceSolo(null); player.setType($('#guitar').value); player.build(st.sc, arr.notes, st.order, st.sc.tempo, Number($('#speed').value) / 100);
+      player.mode = o.mode; if (!isFsMode(o.mode) && DH.setVoiceSolo) DH.setVoiceSolo(null); player.setType($('#guitar').value); player.build(st.sc, arr.notes, st.order, st.sc.tempo, Number($('#speed').value) / 100);
       fb.resize(); frame(true); // tela do vídeo aparece já, enquanto o som prepara
       status('Preparando o som do violão…'); await player.prepare(arr.notes, p => status('Preparando o som do violão… ' + Math.round(p * 100) + '%')); status(info(arr, o));
       const beat = keepT ? player.entries.find(e => st.sc.measures[e.mi].start + st.sc.measures[e.mi].len > keepT) : null; player.seek(beat ? beat.tl0 + (keepT - st.sc.measures[beat.mi].start) : 0);
@@ -235,10 +237,10 @@
     g.strokeStyle = ACC + '88'; g.lineWidth = 1.5 * S; g.beginPath(); g.roundRect(X, Y, w, h, 22 * S); g.stroke();
     g.beginPath(); g.moveTo(X, Y + 42 * S); g.lineTo(X + w, Y + 42 * S); g.stroke();
     try { g.letterSpacing = (4 * S) + 'px'; } catch (e) { }
-    const bassMode = st.opts && st.opts.mode === 'simple', fsMode = st.opts && st.opts.mode === 'full';
+    const bassMode = st.opts && st.opts.mode === 'simple', fsMode = st.opts && isFsMode(st.opts.mode);
     const BC = DH.getBassColor ? DH.getBassColor() : '#ff4d7a';
     const voiceCol = n => DH.voiceColorOfNote ? DH.voiceColorOfNote(n) : ACC;
-    txt(fsMode ? 'FINGERSTYLE' : 'SOLO', X + 24 * S, Y + 22 * S, 15, ACC, 700, 'left');
+    txt(fsMode ? (st.opts.mode === 'fs_easy' ? 'FINGERSTYLE FÁCIL' : 'FINGERSTYLE AVANÇADO') : 'SOLO', X + 24 * S, Y + 22 * S, 15, ACC, 700, 'left');
     txt(bassMode ? 'BAIXO' : fsMode ? '3 VOZES' : 'ACORDES', X + w - 20 * S, Y + 22 * S, 15, bassMode ? BC : ACC, 700, 'right');
     try { g.letterSpacing = '0px'; } catch (e) { }
     const capoNow = st.arr ? st.arr.capo : 0;
@@ -291,7 +293,7 @@
 
   /* ---------- eventos de UI ---------- */
   $('#fretboard').addEventListener('click', ev => { // legenda clicável das cores por voz do fingerstyle
-    if (!st.opts || st.opts.mode !== 'full' || !fb.voiceHit || !DH.setVoiceSolo) return;
+    if (!st.opts || !isFsMode(st.opts.mode) || !fb.voiceHit || !DH.setVoiceSolo) return;
     const cv = $('#fretboard'), r = cv.getBoundingClientRect(); if (!r.width || !r.height) return;
     const k = fb.voiceHit((ev.clientX - r.left) * cv.width / r.width, (ev.clientY - r.top) * cv.height / r.height);
     if (!k) return;
@@ -311,10 +313,28 @@
   ['guitar', 'capoSel'].forEach(id => $('#' + id).addEventListener('change', () => { prefs[id] = $('#' + id).value; savePrefs(); rebuild(false); }));
   $('#mode').addEventListener('change', () => { const v = $('#mode').value;
     if (window.DHPro && !DHPro.guard(v)) { $('#mode').value = DHPro.isFreeMode(prefs.mode) ? prefs.mode : 'sacordes'; return; }
-    prefs.mode = v; savePrefs(); rebuild(false); });
-  $('#transpose').addEventListener('change', () => { prefs.transpose = $('#transpose').value; savePrefs(); rebuild(false); });
+    prefs.mode = v; savePrefs();
+    if (isFsMode(v) && st.har) applyEasyKeyFingerstyle(); // entrar no fingerstyle: tom mais fácil
+    rebuild(false); });
+  $('#transpose').addEventListener('change', () => { prefs.transpose = $('#transpose').value; savePrefs(); st.manualKey = true; rebuild(false); });
+  /* Fingerstyle: tom mais fácil automático (transposição + capotraste),
+     reaplicado ao entrar no modo e ao trocar de hino; troca manual da
+     transposição é respeitada até a próxima troca de hino/modo. */
+  function applyEasyKeyFingerstyle() {
+    if (!st.har || !st.lines) return;
+    const best = DH.harmony.easyKeyFingerstyle(st.har, st.lines);
+    $('#transpose').value = String(best.tr); $('#capoSel').value = 'auto';
+    prefs.transpose = String(best.tr); prefs.capoSel = 'auto'; savePrefs(); st.manualKey = false;
+    const k = st.har.key, t = mod(k.tonic + best.tr, 12);
+    const msg = $('#easyKeyMsg');
+    if (msg) msg.textContent = 'Tom mais fácil (fingerstyle): ' + KEYNAMES[k.mode][t] + (k.mode === 'minor' ? ' menor' : ' maior') +
+      (best.tr ? ' (' + (best.tr > 0 ? '+' : '') + best.tr + ' semitons)' : ' (o original)') +
+      (best.capo ? ', capo casa ' + best.capo : ', sem capo') + '.';
+  }
   const ekb = $('#easyKeyBtn'); if (ekb) ekb.onclick = () => { // transpor para o tom de execução mais fácil (acordes + alcance da melodia)
-    if (!st.har) return; let best = null;
+    if (!st.har) return;
+    if (isFsMode($('#mode').value)) { applyEasyKeyFingerstyle(); rebuild(false); return; }
+    let best = null;
     for (let tr = -6; tr <= 6; tr++) {
       const chords = st.har.chords.map(c => Object.assign({}, c, { root: mod(c.root + tr, 12) }));
       const mel = st.lines.S.map(x => x.p + tr); const mn = Math.min(...mel), mx = Math.max(...mel);
@@ -391,7 +411,8 @@
         sacordes_suave: 'Soprano original + acordes suaves (dedilhado)',
         simple: 'Solo + tônica/baixo',
         soponly: 'Só solo (soprano)',
-        full: 'Fingerstyle completo'
+        fs_easy: 'Fingerstyle fácil (baixo + 1 corda nos contratempos)',
+        fs_adv: 'Fingerstyle avançado (baixo + 2 cordas nos contratempos)'
       };
       const k = st.har.key, t = mod(k.tonic + (st.opts ? st.opts.transpose : 0), 12);
       const blob = DH.pdf.generate({
@@ -605,7 +626,8 @@
   // restaura preferências
   ['guitar', 'capoSel', 'lyrics'].forEach(id => { if (prefs[id]) $('#' + id).value = prefs[id]; }); if (!prefs.guitar) $('#guitar').value = 'steel'; // folk de aço, como a referência
   $('#verseMode').value = prefs.verseMode === 'full' ? 'full' : 'one'; // padrão: um verso só, como W grava
-  $('#mode').value = (['sacordes', 'sacordes_suave', 'simple', 'soponly', 'full'].includes(prefs.mode) && (!window.DHPro || DHPro.isPro() || DHPro.isFreeMode(prefs.mode))) ? prefs.mode : 'sacordes'; if (window.DHPro) DHPro.refresh();
+  if (prefs.mode === 'full') { prefs.mode = 'fs_adv'; savePrefs(); } // migração: fingerstyle completo → avançado
+  $('#mode').value = (['sacordes', 'sacordes_suave', 'simple', 'soponly', 'fs_easy', 'fs_adv'].includes(prefs.mode) && (!window.DHPro || DHPro.isPro() || DHPro.isFreeMode(prefs.mode))) ? prefs.mode : 'sacordes'; if (window.DHPro) DHPro.refresh();
   if (prefs.transpose !== undefined) $('#transpose').value = String(prefs.transpose);
   $('#screenMode').value = 'guitar'; $('#scoreStage').classList.add('hidden'); $('#chordBar').style.display = 'none';
   applyCam(['play','whole','body'].includes(prefs.camMode) ? prefs.camMode : 'play', false);

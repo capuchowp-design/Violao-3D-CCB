@@ -405,7 +405,7 @@ precision highp float;void main(){}`); post = prog(PVS, PFS);
     setNotes(notes, opts) { this.notes = notes.slice().sort((a,b) => a.t - b.t); this.mel = this.notes.filter(isSolo);
       this.mode = opts.mode || 'sacordes';
       this.bass = this.mode === 'simple' ? this.notes.filter(n => n.role === 'bass') : [];
-      this.finger = this.mode === 'full' ? VOICE_FILTERS.map(v => ({ key: v.key, list: [] })) : null;
+      this.finger = (this.mode === 'fs_easy' || this.mode === 'fs_adv') ? VOICE_FILTERS.map(v => ({ key: v.key, list: [] })) : null;
       if (this.finger) for (const n of this.notes) this.finger.find(v => v.key === voiceOf(n)).list.push(n);
       this.type = opts.type; this.capo = opts.capo || 0; this.idx = 0; this.reset(); }
     startIntro(title, sub, num) { this.introT0 = now_s(); this.introTitle = title || ''; this.introSub = sub || '@FingerstyleCCB'; this.introNum = num || ''; }
@@ -619,7 +619,7 @@ precision highp float;void main(){}`); post = prog(PVS, PFS);
         txt(label, px + pw/2, py + ph/2 + 1, 21, '#fff', 800); x2.restore();
       }
       this.legendHits = null; this.voiceHits = null;
-      if (this.mode === 'full' && (this.panelK || 0) > .5) {
+      if ((this.mode === 'fs_easy' || this.mode === 'fs_adv') && (this.panelK || 0) > .5) {
         x2.font = '700 19px "DM Sans",system-ui,sans-serif';
         const vw = VOICE_FILTERS.map(v => x2.measureText(v.label).width + 46);
         const vtotal = vw.reduce((a,b) => a+b, 0) + 24;
@@ -664,7 +664,7 @@ precision highp float;void main(){}`); post = prog(PVS, PFS);
         x2.shadowColor = ACC; x2.shadowBlur = 18; x2.fillStyle = ACC;
         x2.fillRect(W/2-70, y0 + (lines.length-1)*lh + lh*.72, 140, 6); x2.shadowBlur = 0;
         try { x2.letterSpacing = '6px'; } catch (e) { }
-        txt(this.mode === 'full' ? 'FINGERSTYLE NO VIOLÃO' : this.mode === 'simple' ? 'SOLO E BAIXO NO VIOLÃO' : 'SOLO NO VIOLÃO', W/2, y0 - lh*(this.introNum ? 1.55 : .95), 22, ACC, 700);
+        txt(this.mode === 'fs_easy' ? 'FINGERSTYLE FÁCIL NO VIOLÃO' : this.mode === 'fs_adv' ? 'FINGERSTYLE AVANÇADO NO VIOLÃO' : this.mode === 'simple' ? 'SOLO E BAIXO NO VIOLÃO' : 'SOLO NO VIOLÃO', W/2, y0 - lh*(this.introNum ? 1.55 : .95), 22, ACC, 700);
         try { x2.letterSpacing = '2px'; } catch (e) { }
         if (this.introNum) { x2.shadowColor = ACC; x2.shadowBlur = 16; txt(this.introNum, W/2, y0 - lh*.95, 42, ACC, 800); x2.shadowBlur = 0; }
         try { x2.letterSpacing = '0px'; } catch (e) { }
