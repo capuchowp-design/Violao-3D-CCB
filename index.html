@@ -24,7 +24,7 @@
 <div class="toolbar discreet"><span class="badge" id="keyBadge">Tom: —</span><span class="badge" id="capoBadge">Capo: —</span>
 <select class="camSel" aria-label="Visualização do violão"><option value="play" selected>Execução (zoom nas notas)</option><option value="whole">Violão inteiro</option><option value="body">Caixa folk</option></select>
 <button id="uploadBtn" title="Abrir um arquivo .mxl / .musicxml seu">Enviar MXL</button><input type="file" id="fileIn" accept=".mxl,.musicxml,.xml" hidden>
-<button id="pdfBtn" title="Imprimir / salvar a tablatura com acordes e letra em PDF">PDF</button><button id="wavBtn" title="Baixar o áudio (.wav)">⬇ WAV</button>
+<button id="pdfBtn" title="Baixar a tablatura com acordes e letra em PDF">⬇ PDF</button><button id="pdfShareBtn" title="Compartilhar o PDF gerado" hidden>Compartilhar PDF</button><button id="wavBtn" title="Baixar o áudio (.wav)">⬇ WAV</button>
 <button id="installBtn">Instalar</button></div>
 <section class="options" id="options"><div class="optgrid">
 <div class="opt wide"><label>Modo de execução</label><select id="mode">
@@ -53,5 +53,5 @@
 <div class="modal" id="wavModal"><div class="dialog"><div class="dialog-head"><h2>Áudio WAV pronto</h2><button data-close="wavModal">✕</button></div><p class="footnote" id="wavInfo"></p><audio id="wavAudio" controls style="width:100%;margin:8px 0"></audio><a id="wavLink" class="btnlink" download>⬇ Salvar arquivo .wav</a><p class="footnote">Se o download não começar sozinho, toque em “Salvar arquivo .wav”.</p></div></div>
 <div class="modal" id="recModal"><div class="dialog"><div class="dialog-head"><h2>Vídeo gravado</h2><button data-close="recModal">✕</button></div><p class="footnote" id="recInfo"></p><video id="recVid" controls playsinline style="width:100%;max-height:55vh;background:#000;border-radius:10px;margin:8px 0"></video><div class="recrow"><button id="recSave">⬇ Salvar</button><button id="recShare" hidden>Compartilhar</button><button data-close="recModal">Fechar</button></div><p class="footnote" id="recMsg" aria-live="polite"></p></div></div>
 
-<script src="js/xml.js"></script><script src="js/mxl.js"></script><script src="js/harmony.js"></script><script src="js/guitar.js"></script><script src="js/fingering.js"></script><script src="js/arrange.js"></script><script src="js/synth.js"></script><script src="js/render.js"></script><script src="js/fretboard.js"></script><script src="js/guitar3d.js"></script><script src="js/player.js"></script><script src="js/pro.js"></script><script src="js/app.js"></script>
+<script src="js/xml.js"></script><script src="js/mxl.js"></script><script src="js/harmony.js"></script><script src="js/guitar.js"></script><script src="js/fingering.js"></script><script src="js/arrange.js"></script><script src="js/synth.js"></script><script src="js/render.js"></script><script src="js/fretboard.js"></script><script src="js/guitar3d.js"></script><script src="js/player.js"></script><script src="js/pro.js"></script><script src="js/pdf.js"></script><script src="js/app.js"></script>
 </body></html>

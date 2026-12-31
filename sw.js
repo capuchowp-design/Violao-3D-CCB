@@ -1,9 +1,9 @@
 /* Violão 3D CCB — service worker. Ao publicar uma versão nova, mude CACHE_NAME. */
-const CACHE_NAME = 'violao-3d-ccb-v1.0.1';
+const CACHE_NAME = 'violao-3d-ccb-v1.0.2';
 const CORE = ['./', './index.html', './style.css', './manifest.json', './privacidade.html',
   './hinos/index.json', './js/xml.js', './js/mxl.js', './js/harmony.js', './js/guitar.js',
   './js/fingering.js', './js/arrange.js', './js/synth.js', './js/render.js', './js/fretboard.js',
-  './js/guitar3d.js', './js/player.js', './js/pro.js', './js/app.js',
+  './js/guitar3d.js', './js/player.js', './js/pro.js', './js/pdf.js', './js/app.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/favicon.png', './icons/apple-touch-icon.png'];
 // amostras reais de violão (nylon e aço): notas MIDI 38–79, como no Soprano e Acordes
 for (const ins of ['nylon', 'steel']) for (let m = 38; m <= 79; m++) CORE.push('./sounds/' + ins + '/' + m + '.mp3');

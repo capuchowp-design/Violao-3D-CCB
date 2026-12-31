@@ -361,7 +361,71 @@
   $('#settingsBtn').onclick = () => $('#options').classList.toggle('open');
   $('#uploadBtn').onclick = () => $('#fileIn').click();
   $('#fileIn').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { loadScore(await f.arrayBuffer(), { title: f.name.replace(/\.(mxl|musicxml|xml)$/i, ''), user: true }); } catch (err) { status('Não foi possível ler o arquivo: ' + err.message); } e.target.value = ''; };
-  $('#pdfBtn').onclick = () => window.print();
+  /* ---------- PDF da tablatura (arquivo de verdade, sem window.print:
+     no Android/PWA instalado imprimir não baixa nada) ---------- */
+  let pdfFile = null;
+  const pdfShareBtn = $('#pdfShareBtn');
+  async function sharePdf() {
+    if (!pdfFile) return false;
+    try {
+      if (!(navigator.canShare && navigator.canShare({ files: [pdfFile] }))) return false;
+      await navigator.share({ files: [pdfFile], title: pdfFile.name.replace(/\.pdf$/i, '') });
+      status('PDF compartilhado.');
+      return true;
+    } catch (e) {
+      if (e && e.name === 'AbortError') return true; // ela fechou a folha de compartilhar
+      return false;
+    }
+  }
+  if (pdfShareBtn) pdfShareBtn.onclick = async () => {
+    if (!(await sharePdf())) status('Não foi possível compartilhar o PDF neste aparelho. Toque em ⬇ PDF para baixar de novo.');
+  };
+  $('#pdfBtn').onclick = async () => {
+    const b = $('#pdfBtn');
+    if (!st.sc || !st.arr || !st.cur) { status('Espere o hino carregar para gerar o PDF.'); return; }
+    if (st.busy) { status('Espere o arranjo ficar pronto para gerar o PDF.'); return; }
+    const old = b.textContent; b.disabled = true; b.textContent = 'Gerando…';
+    try {
+      const modeLabels = {
+        sacordes: 'Soprano original + acordes ao fundo',
+        sacordes_suave: 'Soprano original + acordes suaves (dedilhado)',
+        simple: 'Solo + tônica/baixo',
+        soponly: 'Só solo (soprano)',
+        full: 'Fingerstyle completo'
+      };
+      const k = st.har.key, t = mod(k.tonic + (st.opts ? st.opts.transpose : 0), 12);
+      const blob = DH.pdf.generate({
+        score: st.sc, arrangement: st.arr, order: st.order, lyrics: st.lyricsAll,
+        meta: {
+          number: st.cur.n, title: st.cur.title, author: st.cur.author,
+          keyLabel: KEYNAMES[k.mode][t] + (k.mode === 'minor' ? ' menor' : ' maior'),
+          modeLabel: modeLabels[st.opts ? st.opts.mode : 'sacordes'] || '',
+          verseLabel: $('#verseMode').value === 'full' ? 'Hino inteiro' : 'Um verso com coro'
+        }
+      });
+      const slug = st.cur.title.normalize('NFD').replace(/[̀-ͯ]/g, '')
+        .replace(/[^A-Za-z0-9]+/g, ' ').trim().split(/\s+/).join('-').slice(0, 60).replace(/-$/, '');
+      const name = (st.cur.n ? 'Hino-' + String(st.cur.n).padStart(3, '0') + '-' : '') + (slug || 'Tablatura') + '.pdf';
+      pdfFile = new File([blob], name, { type: 'application/pdf' });
+      let canShare = false;
+      try { canShare = !!(navigator.canShare && navigator.canShare({ files: [pdfFile] })); } catch (e) { }
+      if (pdfShareBtn) pdfShareBtn.hidden = !canShare;
+      const a = document.createElement('a');
+      if (!('download' in a) || !URL.createObjectURL) throw new Error('download não suportado');
+      const url = URL.createObjectURL(blob);
+      a.href = url; a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      status('PDF gerado (' + Math.max(1, Math.round(blob.size / 1024)) + ' KB): ' + name +
+        '. Procure em Downloads.' + (canShare ? ' Se não baixar, toque em Compartilhar PDF.' : ''));
+    } catch (e) {
+      console.error(e);
+      /* Download bloqueado/sem suporte: oferece compartilhar o arquivo. */
+      if (pdfFile && await sharePdf()) { /* compartilhado */ }
+      else status('Não foi possível gerar o PDF: ' + e.message);
+    }
+    b.textContent = old; b.disabled = false;
+  };
   document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => $('#' + b.dataset.close).classList.remove('show'));
   if(window.AndroidApp||location.hostname==='app.local'){const ib=$('#installBtn');if(ib)ib.remove();}
   /* ---------- exportar áudio (.wav) ---------- */
