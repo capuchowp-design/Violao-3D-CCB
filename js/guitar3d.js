@@ -408,7 +408,7 @@ precision highp float;void main(){}`); post = prog(PVS, PFS);
       this.finger = this.mode === 'full' ? VOICE_FILTERS.map(v => ({ key: v.key, list: [] })) : null;
       if (this.finger) for (const n of this.notes) this.finger.find(v => v.key === voiceOf(n)).list.push(n);
       this.type = opts.type; this.capo = opts.capo || 0; this.idx = 0; this.reset(); }
-    startIntro(title, sub) { this.introT0 = now_s(); this.introTitle = title || ''; this.introSub = sub || '@FingerstyleCCB'; }
+    startIntro(title, sub, num) { this.introT0 = now_s(); this.introTitle = title || ''; this.introSub = sub || '@FingerstyleCCB'; this.introNum = num || ''; }
     introElapsed() { return this.introT0 ? now_s() - this.introT0 : 99; }
     reset() { this.idx = 0; this.camFocus = null; this.camSpan = 0; this.camVel = 0; }
     absFret(n) { return this.capo + n.f; }
@@ -590,8 +590,8 @@ precision highp float;void main(){}`); post = prog(PVS, PFS);
         if (coreCol) { x2.fillStyle = coreCol; x2.beginPath(); x2.arc(hp[0]-2.5, hp[1]-2.5, 3.5, 0, 7); x2.fill(); }
         x2.restore();
       };
-      if (this.fstate) this.fstate.forEach(f => ball(f.cur, f.nxt, DH.voiceColor(f.key), voiceLight(f.key), DH.voiceColor(f.key), '#fff', .8, DH.voiceDim(f.nxt)*.82));
-      else { ball(bn, bnx, BC, BLIGHT, BC, '#fff', .8); ball(n, nx, '#fff', LIGHT, '#fff', null, .55); }
+      // fingerstyle sem bolinha pulando (pedido de W): ficam marcadores por voz, prévias e brilho da corda
+      if (!this.fstate) { ball(bn, bnx, BC, BLIGHT, BC, '#fff', .8); ball(n, nx, '#fff', LIGHT, '#fff', null, .55); }
       x2.fillStyle = this.vig; x2.fillRect(0, 0, W, H);
       // sonda p/ conferência (orientação) — usada nos testes de imagem
       this.probe = { head: project([-7.7,0,0]), nut: project([0,0,0]), hole: project([27.5,0,0]),
@@ -664,7 +664,9 @@ precision highp float;void main(){}`); post = prog(PVS, PFS);
         x2.shadowColor = ACC; x2.shadowBlur = 18; x2.fillStyle = ACC;
         x2.fillRect(W/2-70, y0 + (lines.length-1)*lh + lh*.72, 140, 6); x2.shadowBlur = 0;
         try { x2.letterSpacing = '6px'; } catch (e) { }
-        txt(this.mode === 'full' ? 'FINGERSTYLE NO VIOLÃO' : this.mode === 'simple' ? 'SOLO E BAIXO NO VIOLÃO' : 'SOLO NO VIOLÃO', W/2, y0 - lh*.95, 22, ACC, 700);
+        txt(this.mode === 'full' ? 'FINGERSTYLE NO VIOLÃO' : this.mode === 'simple' ? 'SOLO E BAIXO NO VIOLÃO' : 'SOLO NO VIOLÃO', W/2, y0 - lh*(this.introNum ? 1.55 : .95), 22, ACC, 700);
+        try { x2.letterSpacing = '2px'; } catch (e) { }
+        if (this.introNum) { x2.shadowColor = ACC; x2.shadowBlur = 16; txt(this.introNum, W/2, y0 - lh*.95, 42, ACC, 800); x2.shadowBlur = 0; }
         try { x2.letterSpacing = '0px'; } catch (e) { }
         if (this.introSub) txt(this.introSub, W/2, y0 + (lines.length-1)*lh + lh*.72 + 56, 24, ACC, 600);
         x2.restore();

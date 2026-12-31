@@ -111,7 +111,7 @@
   function play() { if (!st.arr) return; player.setVolume(Number($('#volume').value) / 100);
     if (player.beat < 0.01 && !st.introDone) { // abertura: título + braço deitado, câmera gira p/ a diagonal, só então toca
       st.introDone = true; $('#playBtn').textContent = 'Ⅱ'; setFsPlay('Ⅱ');
-      document.getElementById('guitarStage').classList.add('introOn'); setTimeout(()=>document.getElementById('guitarStage').classList.remove('introOn'),4400); fb.startIntro(st.cur ? st.cur.title : '', '@FingerstyleCCB');
+      document.getElementById('guitarStage').classList.add('introOn'); setTimeout(()=>document.getElementById('guitarStage').classList.remove('introOn'),4400); fb.startIntro(st.cur ? st.cur.title : '', '@FingerstyleCCB', st.cur && st.cur.n ? 'Hino ' + st.cur.n : '');
       const t0 = performance.now(); let last = t0;
       const step = () => { const t = performance.now(); frame(true, Math.min(.1, (t - last) / 1000 || .016)); last = t;
         if (t - t0 < 5200 && introTimer) introRaf = requestAnimationFrame(step); };

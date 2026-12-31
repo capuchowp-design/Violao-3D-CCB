@@ -52,7 +52,7 @@
     setCamMode(m) { m = m === 'follow' ? 'left' : m; this.camMode = ['full', 'right', 'left', 'both'].includes(m) ? m : 'full'; this.cams = null; }
     setNotes(notes, opts) { this.notes = notes.slice().sort((a, b) => a.t - b.t); this.mel = this.notes.filter(isSolo); this.mode = opts.mode || 'sacordes'; this.bass = this.mode === 'simple' ? this.notes.filter(n => n.role === 'bass') : []; this.finger = this.mode === 'full' ? this.notes : null; this.jump = null; this.lastMel = -1; this.type = opts.type; this.capo = opts.capo || 0; this.idx = 0;
       this.rhN = [[], [], [], []]; (this.finger || this.mel).forEach(n => this.rhN[n.s >= 3 ? 0 : n.s === 2 ? 1 : n.s === 1 ? 2 : 3].push(n)); this.reset(); }
-    startIntro(title, sub) { this.introT0 = now_s(); this.introTitle = title || ''; this.introSub = sub || ''; this.cams = null; }
+    startIntro(title, sub, num) { this.introT0 = now_s(); this.introTitle = title || ''; this.introSub = sub || ''; this.introNum = num || ''; this.cams = null; }
     introElapsed() { return this.introT0 ? now_s() - this.introT0 : 99; }
     reset() { this.jump = null; this.bidx = 0; this.ballB = null; this.lastMel = -1; this.fing.forEach(f => { f.a = 0; f.on = false; f.px = null; }); this.str.forEach(s => { s.amp = 0; }); this.ob.forEach(o => { o.a = 0; }); this.rh.forEach(r => { r.pulse = 0; }); this.reg = null; this.cams = null; this.rh.forEach(r => { r.y = null; }); }
     pluck(s, t, vel, note) {
@@ -376,10 +376,11 @@
         x.save(); x.globalAlpha = al; x.textAlign = 'center';
         x.fillStyle = 'rgba(0,0,0,.45)'; x.fillRect(0, H * .30, W, H * .24);
         x.fillStyle = '#ff8c1a'; x.font = '800 15px system-ui,sans-serif'; x.fillText(this.introSub, W / 2, H * .375);
+        if (this.introNum) { x.font = '800 20px system-ui,sans-serif'; x.fillText(this.introNum, W / 2, H * .375 + 26); }
         x.fillStyle = '#fff'; x.shadowColor = 'rgba(0,0,0,.8)'; x.shadowBlur = 12;
         let fs = 34; x.font = '800 ' + fs + 'px system-ui,sans-serif';
         while (x.measureText(this.introTitle).width > W - 36 && fs > 17) { fs -= 2; x.font = '800 ' + fs + 'px system-ui,sans-serif'; }
-        x.fillText(this.introTitle, W / 2, H * .375 + fs + 12); x.restore(); }
+        x.fillText(this.introTitle, W / 2, H * .375 + fs + (this.introNum ? 40 : 12)); x.restore(); }
       const c = null; if (c) { x.fillStyle = '#f1dfb8'; x.font = '600 15px system-ui,sans-serif'; x.textAlign = 'left'; const nm = NAMES[((c.p % 12) + 12) % 12] + (Math.floor(c.p / 12) - 1); x.fillText(`${nm} • corda ${c.s + 1} • ${c.f === 0 ? 'solta' : 'casa ' + c.f}${c.fin ? ' • dedo ' + c.fin : ''}`, 16, 24); }
       x.textAlign = 'left';
     }
@@ -519,29 +520,11 @@
             x.save(); x.translate(pp.x, pp.y); x.rotate(-cam.a); x.fillText(String(n.f), 0, r * .05); x.restore();
             x.textBaseline = 'alphabetic'; x.restore();
           }
-          // bolinha da voz saltando para a próxima nota dela
-          const cur = list[j], nxt = list[j + 1];
-          if (cur && nxt && this.introElapsed() >= 1.3) {
-            const flight = Math.min(nxt.t - cur.t, 0.7 / Math.max(.2, this.spb)), startT = nxt.t - flight;
-            if (flight > 0.02 && now >= startT && now < nxt.t) {
-              const u = (now - startT) / flight, A = posOfV(cur), B = posOfV(nxt), lift = 12 / Math.max(1, s * .5);
-              const arcPt = q => { const h = Math.sin(Math.PI * q) * lift; return { x: A.x + (B.x - A.x) * q + h * .82, y: A.y + (B.y - A.y) * q + h * .57 }; };
-              x.save(); x.globalAlpha = (DH.voiceDim ? DH.voiceDim(nxt) : 1) * .85; x.lineCap = 'round'; x.strokeStyle = col;
-              for (let i = 1; i <= 20; i++) { const p0 = arcPt(u * (i - 1) / 20), p1 = arcPt(u * i / 20);
-                x.globalAlpha = (DH.voiceDim ? DH.voiceDim(nxt) : 1) * (0.08 + 0.8 * Math.pow(i / 20, 1.6));
-                x.lineWidth = Math.max(1.2, (2 + 5.5 * (i / 20)) / s);
-                x.beginPath(); x.moveTo(p0.x, p0.y); x.lineTo(p1.x, p1.y); x.stroke(); }
-              const bp = arcPt(u), br = clamp(9 / s, 3.1, 4.8);
-              x.globalAlpha = DH.voiceDim ? DH.voiceDim(nxt) : 1; x.shadowColor = col; x.shadowBlur = 14 / s;
-              x.beginPath(); x.arc(bp.x, bp.y, br, 0, 7); x.fillStyle = col; x.fill();
-              x.shadowBlur = 0; x.beginPath(); x.arc(bp.x - br * .3, bp.y - br * .35, br * .35, 0, 7); x.fillStyle = '#fff'; x.fill();
-              x.restore();
-            }
-          }
+          // fingerstyle sem bolinha pulando (pedido de W): só os marcadores por voz
         }
       }
       // bolinha do soprano de pingue-pongue + rastro + anel de impacto no pouso
-      if (this.ball && v.k !== 'right' && this.introElapsed() >= 1.3) {
+      if (this.ball && this.mode !== 'full' && v.k !== 'right' && this.introElapsed() >= 1.3) {
         const b = this.ball, lift = 12 / Math.max(1, s * .5);
         const arcPt = u => { const h = Math.sin(Math.PI * u) * lift; return { x: b.from.x + (b.to.x - b.from.x) * u + h * .82, y: b.from.y + (b.to.y - b.from.y) * u + h * .57 }; };
         x.save(); x.lineCap = 'round';
