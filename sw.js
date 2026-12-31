@@ -1,5 +1,5 @@
 /* Violão 3D CCB — service worker. Ao publicar uma versão nova, mude CACHE_NAME. */
-const CACHE_NAME = 'violao-3d-ccb-v1.1.0';
+const CACHE_NAME = 'violao-3d-ccb-v1.1.1';
 const CORE = ['./', './index.html', './style.css', './manifest.json', './privacidade.html',
   './hinos/index.json', './js/xml.js', './js/mxl.js', './js/harmony.js', './js/guitar.js',
   './js/fingering.js', './js/arrange.js', './js/synth.js', './js/render.js', './js/fretboard.js',

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-31T03:14:57.161Z",
+  "generatedAt": "2026-12-31T03:58:47.875Z",
   "hymns": 480,
   "trDist": {
     "0": 146,
@@ -20,15 +20,15 @@
   "modes": {
     "fs_easy": {
       "arrangements": 480,
-      "notes": 87020,
+      "notes": 92241,
       "melody": 33534,
-      "bass": 24551,
-      "inner": 28935,
-      "innerOffbeat": 28935,
+      "bass": 29521,
+      "inner": 29186,
+      "innerOffbeat": 29186,
       "splits": 0,
-      "skipped": 5494,
-      "skippedCollision": 12,
-      "skippedSpan": 5371,
+      "skipped": 273,
+      "skippedCollision": 0,
+      "skippedSpan": 162,
       "substitutedSpans": 34,
       "collisions": 0,
       "accBeforeSolo": 0,
@@ -37,17 +37,18 @@
       "maxHandSpan": 4,
       "maxFingers": 2,
       "spanViolations": 0,
-      "spansWithInner": 14247,
+      "spansWithInner": 14265,
       "innerStringsPerSpan": {
-        "1": 13823,
-        "2": 424
+        "1": 13926,
+        "2": 338,
+        "3": 1
       },
-      "spansBothStrings": 424,
-      "spansEligibleBoth": 8641,
-      "innerStringChanges": 1833,
-      "innerRepeats": 26622,
-      "bassRoot": 20956,
-      "bassFifth": 3595,
+      "spansBothStrings": 339,
+      "spansEligibleBoth": 8763,
+      "innerStringChanges": 1670,
+      "innerRepeats": 27036,
+      "bassRoot": 25574,
+      "bassFifth": 3947,
       "bassOther": 0,
       "formClassSpans": {
         "open": 13979,
@@ -57,7 +58,158 @@
         "open": 30930,
         "barre": 922.5
       },
-      "maxShapeFret": 4,
+      "maxShapeFret": 14,
+      "spanDist": {
+        "0": 7485,
+        "1": 3008,
+        "2": 4651,
+        "3": 3439,
+        "4": 11
+      },
+      "span4Examples": [
+        {
+          "hymn": 6,
+          "t": 76,
+          "role": "bass",
+          "shape": "F 8ª",
+          "accFret": 8,
+          "melFret": 12
+        },
+        {
+          "hymn": 84,
+          "t": 35,
+          "role": "bass",
+          "shape": "C 8ª",
+          "accFret": 10,
+          "melFret": 14
+        },
+        {
+          "hymn": 84,
+          "t": 51,
+          "role": "bass",
+          "shape": "C 8ª",
+          "accFret": 10,
+          "melFret": 14
+        },
+        {
+          "hymn": 142,
+          "t": 26,
+          "role": "bass",
+          "shape": "G 10ª",
+          "accFret": 10,
+          "melFret": 14
+        },
+        {
+          "hymn": 156,
+          "t": 21,
+          "role": "bass",
+          "shape": "C 8ª",
+          "accFret": 10,
+          "melFret": 14
+        },
+        {
+          "hymn": 156,
+          "t": 21.5,
+          "role": "inner",
+          "shape": "C 8ª",
+          "accFret": 10,
+          "melFret": 14
+        },
+        {
+          "hymn": 156,
+          "t": 54,
+          "role": "bass",
+          "shape": "C 8ª",
+          "accFret": 10,
+          "melFret": 14
+        },
+        {
+          "hymn": 156,
+          "t": 54.5,
+          "role": "inner",
+          "shape": "C 8ª",
+          "accFret": 10,
+          "melFret": 14
+        },
+        {
+          "hymn": 281,
+          "t": 116,
+          "role": "bass",
+          "shape": "G 10ª",
+          "accFret": 10,
+          "melFret": 14
+        },
+        {
+          "hymn": 318,
+          "t": 35.5,
+          "role": "bass",
+          "shape": "Bm 7ª",
+          "accFret": 9,
+          "melFret": 13
+        },
+        {
+          "hymn": 333,
+          "t": 54.5,
+          "role": "inner",
+          "shape": "Fm 8ª",
+          "accFret": 9,
+          "melFret": 5
+        }
+      ],
+      "distSopranoAcc": {
+        "0": 7485,
+        "1": 3008,
+        "2": 4651,
+        "3": 3439,
+        "4": 11
+      },
+      "distSum": 22671,
+      "distCount": 18594,
+      "openMissedInVoice": 0,
+      "openMissedExamples": [],
+      "openOccupied": 240,
+      "openCrossVoice": 4331,
+      "eB5": 0,
+      "melodyFretDist": {
+        "0": 3045,
+        "1": 679,
+        "2": 3371,
+        "3": 7922,
+        "4": 346,
+        "5": 6036,
+        "6": 95,
+        "7": 5355,
+        "8": 2131,
+        "9": 922,
+        "10": 2684,
+        "11": 12,
+        "12": 773,
+        "13": 44,
+        "14": 84,
+        "15": 35
+      },
+      "melodyOpen": 3045,
+      "positionNotes": {
+        "open": 48964,
+        "movable": 8785,
+        "barre": 958
+      },
+      "movableSpans": 4451,
+      "overlapSpanDist": {
+        "0": 9601,
+        "1": 5102,
+        "2": 6185,
+        "3": 4865,
+        "4": 11,
+        "5": 2,
+        "8": 2
+      },
+      "positionNotePct": {
+        "open": 83.4,
+        "movable": 15,
+        "barre": 1.6
+      },
+      "distSopranoAccMean": 1.22,
       "innerOffbeatPct": 100,
       "formClassSpanPct": {
         "open": 96.4,
@@ -67,114 +219,226 @@
         "open": 97.1,
         "barre": 2.9
       },
-      "bothStringsPct": 4.9,
-      "sameStringRepeatPct": 93.6,
+      "bothStringsPct": 3.9,
+      "sameStringRepeatPct": 94.2,
       "formsSorted": [
         [
           "G",
-          4092
+          14034
         ],
         [
           "D",
-          3104
+          13534
         ],
         [
           "C",
-          1717
+          4539
         ],
         [
           "D7",
-          1203
+          4212
         ],
         [
           "A7",
-          928
+          3291
         ],
         [
           "A",
-          847
+          3260
+        ],
+        [
+          "C 8ª",
+          2681
+        ],
+        [
+          "G 10ª",
+          2646
         ],
         [
           "G7",
-          474
-        ],
-        [
-          "Am",
-          414
+          1407
         ],
         [
           "Em",
-          396
+          1220
+        ],
+        [
+          "Am",
+          1161
+        ],
+        [
+          "G 3ª",
+          1113
         ],
         [
           "E7",
-          301
-        ],
-        [
-          "F",
-          225
-        ],
-        [
-          "E",
-          183
+          881
         ],
         [
           "Dm",
-          170
+          678
+        ],
+        [
+          "E",
+          629
+        ],
+        [
+          "A 5ª",
+          390
+        ],
+        [
+          "F 8ª",
+          356
         ],
         [
           "Bm",
-          147
+          338
         ],
         [
-          "B7",
-          132
+          "Am 5ª",
+          298
+        ],
+        [
+          "F",
+          290
+        ],
+        [
+          "G7 10ª",
+          265
+        ],
+        [
+          "B7 7ª",
+          214
         ],
         [
           "B",
-          66
+          180
+        ],
+        [
+          "Bm 7ª",
+          127
+        ],
+        [
+          "B7",
+          124
+        ],
+        [
+          "G7 3ª",
+          95
+        ],
+        [
+          "B 7ª",
+          88
+        ],
+        [
+          "A7 12ª",
+          83
         ],
         [
           "F#m",
-          37
+          79
+        ],
+        [
+          "Em 12ª",
+          53
+        ],
+        [
+          "E 12ª",
+          49
+        ],
+        [
+          "A 12ª",
+          39
+        ],
+        [
+          "C7 3ª",
+          39
+        ],
+        [
+          "F#7 9ª",
+          39
+        ],
+        [
+          "Am 12ª",
+          36
         ],
         [
           "F#7",
-          30
+          33
+        ],
+        [
+          "E7 12ª",
+          28
+        ],
+        [
+          "F#m 9ª",
+          25
+        ],
+        [
+          "E7 7ª",
+          24
+        ],
+        [
+          "C 3ª",
+          23
         ],
         [
           "C7",
+          21
+        ],
+        [
+          "C7 8ª",
           18
         ],
         [
+          "E 7ª",
+          15
+        ],
+        [
+          "A7 5ª",
+          15
+        ],
+        [
+          "Fm 8ª",
+          12
+        ],
+        [
           "Fm",
+          9
+        ],
+        [
+          "Em 7ª",
           8
+        ],
+        [
+          "Bb7 6ª",
+          2
+        ],
+        [
+          "F# 9ª",
+          2
         ],
         [
           "F#",
           2
         ],
         [
-          "Bb7",
-          1
-        ],
-        [
-          "Bbm",
-          1
+          "Bbm 6ª",
+          2
         ]
       ]
     },
     "fs_adv": {
       "arrangements": 480,
-      "notes": 95316,
+      "notes": 99843,
       "melody": 33534,
-      "bass": 25406,
-      "inner": 36376,
-      "innerOffbeat": 36376,
-      "splits": 2747,
-      "skipped": 4801,
-      "skippedCollision": 14,
-      "skippedSpan": 4672,
+      "bass": 29528,
+      "inner": 36781,
+      "innerOffbeat": 36781,
+      "splits": 2864,
+      "skipped": 274,
+      "skippedCollision": 0,
+      "skippedSpan": 159,
       "substitutedSpans": 34,
       "collisions": 0,
       "accBeforeSolo": 0,
@@ -183,18 +447,18 @@
       "maxHandSpan": 4,
       "maxFingers": 2,
       "spanViolations": 0,
-      "spansWithInner": 14316,
+      "spansWithInner": 14308,
       "innerStringsPerSpan": {
-        "1": 5207,
-        "2": 9091,
-        "3": 18
+        "1": 4760,
+        "2": 9449,
+        "3": 99
       },
-      "spansBothStrings": 9109,
-      "spansEligibleBoth": 9805,
-      "innerStringChanges": 28434,
-      "innerRepeats": 7462,
-      "bassRoot": 15723,
-      "bassFifth": 9683,
+      "spansBothStrings": 9548,
+      "spansEligibleBoth": 9914,
+      "innerStringChanges": 31352,
+      "innerRepeats": 4949,
+      "bassRoot": 18899,
+      "bassFifth": 10629,
       "bassOther": 0,
       "formClassSpans": {
         "open": 13979,
@@ -204,7 +468,134 @@
         "open": 30930,
         "barre": 922.5
       },
-      "maxShapeFret": 4,
+      "maxShapeFret": 14,
+      "spanDist": {
+        "0": 7795,
+        "1": 4402,
+        "2": 5277,
+        "3": 5165,
+        "4": 8
+      },
+      "span4Examples": [
+        {
+          "hymn": 6,
+          "t": 76,
+          "role": "bass",
+          "shape": "F 8ª",
+          "accFret": 8,
+          "melFret": 12
+        },
+        {
+          "hymn": 84,
+          "t": 35,
+          "role": "bass",
+          "shape": "C 8ª",
+          "accFret": 10,
+          "melFret": 14
+        },
+        {
+          "hymn": 84,
+          "t": 51,
+          "role": "bass",
+          "shape": "C 8ª",
+          "accFret": 10,
+          "melFret": 14
+        },
+        {
+          "hymn": 156,
+          "t": 21,
+          "role": "bass",
+          "shape": "C 8ª",
+          "accFret": 10,
+          "melFret": 14
+        },
+        {
+          "hymn": 156,
+          "t": 21.5,
+          "role": "inner",
+          "shape": "C 8ª",
+          "accFret": 10,
+          "melFret": 14
+        },
+        {
+          "hymn": 156,
+          "t": 54,
+          "role": "bass",
+          "shape": "C 8ª",
+          "accFret": 10,
+          "melFret": 14
+        },
+        {
+          "hymn": 318,
+          "t": 35.5,
+          "role": "bass",
+          "shape": "Bm 7ª",
+          "accFret": 9,
+          "melFret": 13
+        },
+        {
+          "hymn": 333,
+          "t": 54.5,
+          "role": "inner",
+          "shape": "Fm 8ª",
+          "accFret": 9,
+          "melFret": 5
+        }
+      ],
+      "distSopranoAcc": {
+        "0": 7795,
+        "1": 4402,
+        "2": 5277,
+        "3": 5165,
+        "4": 8
+      },
+      "distSum": 30483,
+      "distCount": 22647,
+      "openMissedInVoice": 0,
+      "openMissedExamples": [],
+      "openOccupied": 425,
+      "openCrossVoice": 3589,
+      "eB5": 0,
+      "melodyFretDist": {
+        "0": 3045,
+        "1": 679,
+        "2": 3371,
+        "3": 7922,
+        "4": 346,
+        "5": 6036,
+        "6": 95,
+        "7": 5355,
+        "8": 2131,
+        "9": 922,
+        "10": 2684,
+        "11": 12,
+        "12": 773,
+        "13": 44,
+        "14": 84,
+        "15": 35
+      },
+      "melodyOpen": 3045,
+      "positionNotes": {
+        "open": 55753,
+        "movable": 9439,
+        "barre": 1117
+      },
+      "movableSpans": 5707,
+      "overlapSpanDist": {
+        "0": 10245,
+        "1": 7154,
+        "2": 7057,
+        "3": 6913,
+        "4": 10,
+        "5": 1,
+        "8": 2
+      },
+      "positionNotePct": {
+        "open": 84.1,
+        "movable": 14.2,
+        "barre": 1.7
+      },
+      "distSopranoAccMean": 1.35,
       "innerOffbeatPct": 100,
       "formClassSpanPct": {
         "open": 96.4,
@@ -214,100 +605,236 @@
         "open": 97.1,
         "barre": 2.9
       },
-      "bothStringsPct": 92.9,
-      "sameStringRepeatPct": 20.8,
+      "bothStringsPct": 96.3,
+      "sameStringRepeatPct": 13.6,
       "formsSorted": [
         [
           "G",
-          4092
+          17439
         ],
         [
           "D",
-          3104
+          14408
         ],
         [
           "C",
-          1717
+          5857
         ],
         [
           "D7",
-          1203
-        ],
-        [
-          "A7",
-          928
+          4160
         ],
         [
           "A",
-          847
+          3636
+        ],
+        [
+          "A7",
+          3629
+        ],
+        [
+          "C 8ª",
+          2255
         ],
         [
           "G7",
-          474
+          1774
         ],
         [
-          "Am",
-          414
+          "G 10ª",
+          1686
         ],
         [
           "Em",
-          396
+          1304
+        ],
+        [
+          "Am",
+          1229
+        ],
+        [
+          "G 3ª",
+          1118
         ],
         [
           "E7",
-          301
-        ],
-        [
-          "F",
-          225
-        ],
-        [
-          "E",
-          183
+          832
         ],
         [
           "Dm",
-          170
+          702
+        ],
+        [
+          "D 10ª",
+          679
+        ],
+        [
+          "E",
+          612
+        ],
+        [
+          "A 5ª",
+          449
+        ],
+        [
+          "Am 5ª",
+          425
+        ],
+        [
+          "D7 5ª",
+          405
+        ],
+        [
+          "F 8ª",
+          381
+        ],
+        [
+          "F",
+          376
         ],
         [
           "Bm",
-          147
-        ],
-        [
-          "B7",
-          132
+          369
         ],
         [
           "B",
-          66
+          217
+        ],
+        [
+          "B7 7ª",
+          203
+        ],
+        [
+          "D 5ª",
+          195
+        ],
+        [
+          "G7 10ª",
+          177
+        ],
+        [
+          "B7",
+          168
+        ],
+        [
+          "E7 7ª",
+          164
+        ],
+        [
+          "D7 10ª",
+          136
+        ],
+        [
+          "C 3ª",
+          127
+        ],
+        [
+          "Bm 7ª",
+          123
+        ],
+        [
+          "A7 12ª",
+          107
+        ],
+        [
+          "E 7ª",
+          105
+        ],
+        [
+          "B 7ª",
+          88
         ],
         [
           "F#m",
-          37
+          87
+        ],
+        [
+          "G7 3ª",
+          77
+        ],
+        [
+          "E 12ª",
+          55
+        ],
+        [
+          "Em 7ª",
+          55
+        ],
+        [
+          "C7 3ª",
+          54
+        ],
+        [
+          "Em 12ª",
+          52
+        ],
+        [
+          "A 12ª",
+          45
+        ],
+        [
+          "A7 5ª",
+          43
+        ],
+        [
+          "Dm 10ª",
+          40
+        ],
+        [
+          "Am 12ª",
+          39
+        ],
+        [
+          "F#7 9ª",
+          38
         ],
         [
           "F#7",
-          30
+          37
+        ],
+        [
+          "E7 12ª",
+          31
+        ],
+        [
+          "F#m 9ª",
+          29
+        ],
+        [
+          "Dm 5ª",
+          22
         ],
         [
           "C7",
+          21
+        ],
+        [
+          "C7 8ª",
           18
         ],
         [
+          "Fm 8ª",
+          12
+        ],
+        [
           "Fm",
-          8
+          11
+        ],
+        [
+          "Bb7 6ª",
+          2
+        ],
+        [
+          "F# 9ª",
+          2
         ],
         [
           "F#",
           2
         ],
         [
-          "Bb7",
-          1
-        ],
-        [
-          "Bbm",
-          1
+          "Bbm 6ª",
+          2
         ]
       ]
     }

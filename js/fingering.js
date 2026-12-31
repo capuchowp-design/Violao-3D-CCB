@@ -62,7 +62,11 @@
         let c = pc.cost + roleCost(g.role, ps.s) * (o.roleWeight === undefined ? 1 : o.roleWeight);
         // melodia: evitar corda solta longe da região — preferir mesma região em outra corda (pedido W, hino 063)
         if (g.role === 'melody' || g.role === 'solo') {
-          if (o.fsMelody) c += ps.f === 0 ? 0.4 : 0.10 * ps.f + (ps.f > 5 ? 0.45 * (ps.f - 5) : 0); // fingerstyle: melodia perto das formas simples (começo do braço)
+          // fingerstyle (pedido de W, 2026-12-31): CORDA SOLTA PRIMEIRO — nota
+          // que pode ser solta sai solta (ex.: Mi na mizinha, não casa 5 da
+          // corda Si); depois, região inicial do braço, subindo só quando a
+          // altura exige. Nos outros modos vale a regra antiga (hino 063).
+          if (o.fsMelody) c += ps.f === 0 ? -2.4 : 0.14 * ps.f + (ps.f > 4 ? 0.6 * (ps.f - 4) : 0) + (ps.f > 8 ? 0.5 * (ps.f - 8) : 0);
           else c += ps.f === 0 ? 2.6 : 0.03 * ps.f + (ps.f > 10 ? 0.10 * (ps.f - 10) : 0);
         }
         else c += ps.f === 0 ? -0.45 : 0.06 * ps.f + (ps.f > 7 ? 0.08 * (ps.f - 7) : 0) + (ps.f > 12 ? 0.35 * (ps.f - 12) : 0);
@@ -120,14 +124,25 @@
         for (const st of beam) for (const c of sl.cands) {
           const a = allowed(st, c, t, ignoreHeld); if (!a) continue;
           let cost = st.cost + c.cost + a.pen + (ignoreHeld ? 6 : 0);
-          const dp = Math.abs(a.cp.pos - st.pos); cost += 1.1 * dp + (dp >= 3 ? 1.6 : 0) + (dp >= 5 ? 2.6 : 0) + (dp >= 7 ? 3.5 : 0); // ficar na mesma região
+          const dp = Math.abs(a.cp.pos - st.pos);
+          // fingerstyle: voltar para a região inicial é barato (senão a mão
+          // "trava" lá em cima e o soprano fica longe do acorde — prints de W)
+          if (o.fsMelody) cost += 0.22 * dp;
+          else cost += 1.1 * dp + (dp >= 3 ? 1.6 : 0) + (dp >= 5 ? 2.6 : 0) + (dp >= 7 ? 3.5 : 0); // ficar na mesma região
           // continuidade da corda da voz principal
           const top = c.ch.find(x => !x.drop); let lastS = st.lastS;
           if (top) { cost += 0.1 * Math.abs(top.s - st.lastS); lastS = top.s; }
           // melodia fica na mesma região: salto de casa custa caro (ida e volta confunde a câmera)
           const mel = c.ch.find(x => !x.drop && (sl.groups[x.g].role === 'melody' || sl.groups[x.g].role === 'solo'));
           let lastMelF = st.lastMelF;
-          if (mel) { if (lastMelF !== null) { const df = Math.abs(mel.f - lastMelF); cost += 0.9 * df + (df >= 4 ? 3.0 : 0); } lastMelF = mel.f; }
+          if (mel) {
+            if (o.fsMelody) {
+              // corda solta não prende a mão: sem custo de salto e a região
+              // anterior não amarra a próxima nota pressionada
+              if (mel.f === 0) lastMelF = null;
+              else { if (lastMelF !== null) cost += 0.12 * Math.abs(mel.f - lastMelF); lastMelF = mel.f; }
+            } else { if (lastMelF !== null) { const df = Math.abs(mel.f - lastMelF); cost += 0.9 * df + (df >= 4 ? 3.0 : 0); } lastMelF = mel.f; }
+          }
           const nh = a.held.slice();
           c.ch.forEach(x => { if (x.drop) return; const mem = sl.groups[x.g]; const hold = Math.max(...mem.members.map(m => m.hold || 0)); if (hold > 0.2) nh.push({ s: x.s, f: x.f, p: x.p, pri: mem.pri, end: t + hold }); });
           next.push({ cost, pos: a.cp.pos, held: nh, lastS, lastMelF, prev: st, cand: c });

@@ -40,6 +40,11 @@ Os mesmos modos do Soprano e Acordes CCB:
   duas cordas alternadas nos contratempos e baixo alternando
   tônica/quinta.
 
+Nos dois fingerstyles, quando o soprano sobe no braço a posição do
+acorde acompanha a região da melodia (forma móvel/pestana do mesmo
+acorde), para a mão alcançar tudo junto numa janela de até 3 casas; e
+nota que pode ser corda solta sai solta, salvo corda ocupada.
+
 O acompanhamento só começa junto com a primeira nota da voz solo,
 nunca antes (regra da linha 3D). Um verso só com coro é o padrão,
 com opção de hino inteiro.

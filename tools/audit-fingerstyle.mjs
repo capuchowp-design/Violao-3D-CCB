@@ -1,10 +1,14 @@
 #!/usr/bin/env node
 /* Violão 3D CCB — auditoria do Fingerstyle padronizado (fácil × avançado),
  * 480 hinos × 2 modos, sempre no tom mais fácil (easyKeyFingerstyle).
+ * Inclui a correção de digitação de 2026-12-31 (prints de W): janela de mão
+ * ≤3 casas entre notas pressionadas simultâneas (4 só exceção auditada),
+ * posição do acorde acompanhando a região do soprano (formas móveis) e
+ * corda solta primeiro em todas as vozes (salvo corda ocupada ou de outra voz).
  * Rodar: node ~/workspace/violao-3d-repo/tools/audit-fingerstyle.mjs
  * Relatório completo em tools/audit-fingerstyle-report.json.
- * Sai com código 1 se houver colisão, forma fora do padrão, acompanhamento
- * antes do solo, melodia incompleta ou abertura de mão impossível. */
+ * Sai com código 1 se houver colisão, acompanhamento antes do solo, melodia
+ * incompleta, abertura >4 casas ou corda solta perdida dentro da voz. */
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -27,6 +31,10 @@ const blank = () => ({
   spansWithInner: 0, innerStringsPerSpan: {}, spansBothStrings: 0, spansEligibleBoth: 0,
   innerStringChanges: 0, innerRepeats: 0, bassRoot: 0, bassFifth: 0, bassOther: 0,
   forms: {}, formClassSpans: {}, formClassDur: {}, maxShapeFret: 0,
+  spanDist: {}, span4Examples: [], distSopranoAcc: {}, distSum: 0, distCount: 0,
+  openMissedInVoice: 0, openMissedExamples: [], openOccupied: 0, openCrossVoice: 0, eB5: 0,
+  melodyFretDist: {}, melodyOpen: 0, positionNotes: {}, movableSpans: new Set(),
+  overlapSpanDist: {},
 });
 const perMode = Object.fromEntries(MODES.map(m => [m, blank()]));
 const trDist = {}, capoDist = {};
@@ -58,11 +66,20 @@ for (const h of catalog) {
     if (arr.info.fs.substitutedSpans) substitutedHymns.add(h.n);
 
     for (const sp of arr.chords) {
-      st.forms[sp.name] = (st.forms[sp.name] || 0) + 1;
       st.formClassSpans[sp.cls] = (st.formClassSpans[sp.cls] || 0) + 1;
       st.formClassDur[sp.cls] = (st.formClassDur[sp.cls] || 0) + sp.d;
-      st.maxShapeFret = Math.max(st.maxShapeFret, ...sp.shape.frets);
       if (sp.cls === 'other') otherHymns.add(h.n);
+    }
+    for (const n of notes) {
+      if (n.role === 'melody') {
+        st.melodyFretDist[n.f] = (st.melodyFretDist[n.f] || 0) + 1;
+        if (n.f === 0) st.melodyOpen++;
+        continue;
+      }
+      st.forms[n.shapeName] = (st.forms[n.shapeName] || 0) + 1;
+      st.positionNotes[n.shapeCls] = (st.positionNotes[n.shapeCls] || 0) + 1;
+      if (n.shapeCls === 'movable') st.movableSpans.add(h.n + ':' + n.spanIdx);
+      st.maxShapeFret = Math.max(st.maxShapeFret, ...n.shapeFrets.split(',').map(Number));
     }
 
     const mel = notes.filter(n => n.role === 'melody');
@@ -82,23 +99,59 @@ for (const h of catalog) {
       const k = n.t.toFixed(3) + '|' + n.s;
       if (seen.has(k)) st.collisions++; else seen.set(k, n.id);
     }
-    /* mão: abertura/dedos do toque de acompanhamento + melodia soando */
+    /* mão: abertura entre notas pressionadas simultâneas (ataque do
+     * acompanhamento + soprano soando), sem exceção; distância soprano×acc */
     for (const n of notes) {
       if (n.role === 'melody') continue;
       const m = mel.find(x => x.t <= n.t + 1e-6 && x.t + x.d > n.t + 1e-6);
       const pressed = [];
       if (n.f > 0) pressed.push({ s: n.s, f: n.f });
       if (m && m.f > 0) pressed.push({ s: m.s, f: m.f });
-      if (!pressed.length) continue;
-      const fs2 = pressed.map(x => x.f);
-      const span = Math.max(...fs2) - Math.min(...fs2);
-      if (!(n.role === 'inner' && m && (m.t + m.d - n.t) <= 0.5 + 1e-6)) st.maxHandSpan = Math.max(st.maxHandSpan, span);
-      const openS = [n, m].filter(x => x && x.f === 0).map(x => x.s);
-      const fingers = DH.fingering.neededFingers(pressed, openS, Math.min(...fs2));
-      st.maxFingers = Math.max(st.maxFingers, fingers);
-      const melEnding = n.role === 'inner' && m && (m.t + m.d - n.t) <= 0.5 + 1e-6;
-      if (!melEnding && (span > 4 || fingers > 4)) st.spanViolations++;
+      if (m && m.f > 0 && n.f > 0) {
+        const d = Math.abs(m.f - n.f);
+        st.distSopranoAcc[d] = (st.distSopranoAcc[d] || 0) + 1;
+        st.distSum += d; st.distCount++;
+      }
+      if (pressed.length >= 2) {
+        const fs2 = pressed.map(x => x.f);
+        const span = Math.max(...fs2) - Math.min(...fs2);
+        st.spanDist[span] = (st.spanDist[span] || 0) + 1;
+        st.maxHandSpan = Math.max(st.maxHandSpan, span);
+        if (span === 4 && st.span4Examples.length < 20)
+          st.span4Examples.push({ hymn: h.n, t: n.t, role: n.role, shape: n.shapeName, accFret: n.f, melFret: m.f });
+        const openS = [n, m].filter(x => x && x.f === 0).map(x => x.s);
+        const fingers = DH.fingering.neededFingers(pressed, openS, Math.min(...fs2));
+        st.maxFingers = Math.max(st.maxFingers, fingers);
+        if (span > 4 || fingers > 4) st.spanViolations++;
+      }
       if (m && m.s === n.s) st.collisions++; // ataque na corda da melodia soando
+      /* sobreposição: acompanhamento pressionado × soprano pressionado
+       * enquanto o acompanhamento segura (hold) */
+      if (n.f > 0) for (const mm of mel) {
+        if (mm.f === 0 || mm.t >= n.t + n.hold - 1e-6 || mm.t + mm.d <= n.t + 1e-6) continue;
+        const d = Math.abs(mm.f - n.f);
+        st.overlapSpanDist[d] = (st.overlapSpanDist[d] || 0) + 1;
+      }
+    }
+    /* corda solta primeiro: nota pressionada cuja altura é de corda solta.
+     * Dentro da voz e com a corda livre = oportunidade perdida (meta 0);
+     * corda ocupada por outra nota soando = exceção justificada; corda
+     * solta de outra voz (ex.: baixo Sol em posição móvel × corda Sol) =
+     * exceção de voz, contada à parte. */
+    for (const n of notes) {
+      if (n.f === 0) continue;
+      const os = DH.guitar.OPEN.indexOf(n.p - easy.capo);
+      if (os < 0 || os === n.s) continue;
+      const inVoice = n.role === 'melody' ? true : n.role === 'bass' ? os >= 3 : os <= 3;
+      const occupied = notes.some(x => x !== n && x.s === os && x.t <= n.t + 1e-6 && x.t + x.d > n.t + 1e-6);
+      if (n.p - easy.capo === 64 && n.s === 1 && n.f === 5 && !occupied) st.eB5++; // Mi casa 5 corda Si com mizinha livre
+      if (!inVoice) st.openCrossVoice++;
+      else if (occupied) st.openOccupied++;
+      else {
+        st.openMissedInVoice++;
+        if (st.openMissedExamples.length < 20)
+          st.openMissedExamples.push({ hymn: h.n, t: n.t, role: n.role, p: n.p, s: n.s + 1, f: n.f, openString: os + 1 });
+      }
     }
     /* cordas do acompanhamento por trecho de acorde */
     const bySpan = new Map();
@@ -134,7 +187,11 @@ for (const mode of MODES) {
   const st = perMode[mode];
   const totalSpans = Object.values(st.formClassSpans).reduce((a, b) => a + b, 0);
   const totalDur = Object.values(st.formClassDur).reduce((a, b) => a + b, 0);
+  const posTotal = Object.values(st.positionNotes).reduce((a, b) => a + b, 0);
   summary.modes[mode] = { ...st,
+    movableSpans: st.movableSpans.size,
+    positionNotePct: Object.fromEntries(Object.entries(st.positionNotes).map(([k, v]) => [k, pct(v, posTotal)])),
+    distSopranoAccMean: st.distCount ? Math.round(100 * st.distSum / st.distCount) / 100 : 0,
     innerOffbeatPct: pct(st.innerOffbeat, st.inner),
     formClassSpanPct: Object.fromEntries(Object.entries(st.formClassSpans).map(([k, v]) => [k, pct(v, totalSpans)])),
     formClassDurPct: Object.fromEntries(Object.entries(st.formClassDur).map(([k, v]) => [k, pct(v, totalDur)])),
@@ -143,7 +200,7 @@ for (const mode of MODES) {
     formsSorted: Object.entries(st.forms).sort((a, b) => b[1] - a[1]),
   };
   delete summary.modes[mode].forms;
-  bad += st.collisions + st.accBeforeSolo + st.melodyMismatch.length + st.spanViolations + st.bassOther;
+  bad += st.collisions + st.accBeforeSolo + st.melodyMismatch.length + st.spanViolations + st.bassOther + st.openMissedInVoice + st.eB5;
 }
 fs.writeFileSync(path.join(TOOLS, 'audit-fingerstyle-report.json'),
   JSON.stringify({ generatedAt: new Date().toISOString(), ...summary }, null, 2) + '\n');

@@ -62,7 +62,11 @@
    *    tônica/quinta.
    * Toque que cairia na corda da melodia naquele instante, ou exigiria
    * abertura de mão impossível junto da melodia, é pulado (contado em
-   * info.fs). Acompanhamento nunca antes da primeira nota do solo. */
+   * info.fs). Acompanhamento nunca antes da primeira nota do solo.
+   * Correção de digitação (prints de W, 2026-12-31): soprano longe do
+   * começo do braço puxa a posição do acorde para a região dele (forma
+   * móvel do mesmo acorde); janela de mão ≤3 casas entre pressionadas
+   * simultâneas; corda solta primeiro em todas as vozes. */
   const isFs = mode => mode === 'fs_easy' || mode === 'fs_adv';
 
   function buildFingerstyle(sc, lines, har, opts, mode, capo, tr) {
@@ -111,28 +115,21 @@
     });
     const spanAt = t => { let lo = 0, hi = spans.length - 1; while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (spans[mid].t <= t + EPS) lo = mid; else hi = mid - 1; } return spans[lo]; };
 
-    /* cordas da forma: s 0=1ª … 5=6ª; shape.frets/fingers vêm 6ª→1ª */
-    const shapeStrings = sp => {
+    /* Posições do acorde (pedido de W, 2026-12-31): a forma do começo do
+     * braço é a preferência, mas quando o soprano vai para a frente a posição
+     * do acorde ACOMPANHA a região da melodia (forma móvel/pestana do mesmo
+     * acorde), para a mão alcançar tudo junto. Corda solta primeiro em todas
+     * as vozes, salvo corda ocupada por outra nota naquele momento. */
+    spans.forEach(sp => { sp.variants = DH.guitar.shapeVariants(sp.shapeRoot, sp.type); });
+    const variantStrings = v => {
       const out = [];
       for (let s = 0; s < 6; s++) {
-        const f = sp.shape.frets[5 - s]; if (f < 0) continue;
-        out.push({ s, f, fin: sp.shape.fingers[5 - s] || 0, p: DH.guitar.OPEN[s] + f + capo });
+        const f = v.shape.frets[5 - s]; if (f < 0) continue;
+        out.push({ s, f, fin: v.shape.fingers[5 - s] || 0, p: DH.guitar.OPEN[s] + f + capo, variant: v });
       }
       return out;
     };
-    const innerCands = sp => shapeStrings(sp).filter(x => x.s >= 1 && x.s <= 3 && x.f <= 4)
-      .sort((a, b) => ({ 2: 0, 3: 1, 1: 2 }[a.s] - { 2: 0, 3: 1, 1: 2 }[b.s]));
-    const bassCands = (sp, pc) => {
-      const cands = shapeStrings(sp).filter(x => x.s >= 3 && mod(x.p, 12) === pc)
-        .map(x => Object.assign({ inShape: true }, x));
-      for (const s of [5, 4]) { // baixo comum fora da forma (ex.: C com baixo Sol na 6ª casa 3)
-        const f = mod(pc - DH.guitar.OPEN[s] - capo, 12);
-        if (f <= 3 && !cands.some(x => x.s === s)) cands.push({ s, f, fin: f === 0 ? 0 : (s === 5 ? 3 : 2), p: DH.guitar.OPEN[s] + f + capo, inShape: false });
-      }
-      cands.sort((a, b) => ((a.f === 0 ? 0 : 1) - (b.f === 0 ? 0 : 1)) || (b.s - a.s) || ((b.inShape ? 1 : 0) - (a.inShape ? 1 : 0)) || (Math.abs(a.f - 3) - Math.abs(b.f - 3)));
-      return cands;
-    };
-    const bassCand = (sp, pc) => bassCands(sp, pc)[0] || null;
+    const variantCost = v => v.cls === 'open' ? 0 : v.cls === 'barre' ? 0.35 : 1.1 + 0.04 * v.pos;
 
     /* grade de ataques: baixo nos tempos, acompanhamento nos contratempos */
     const attacks = []; // {t, kind:'bass'|'inner', beatIdx, offbeat, split, mi}
@@ -167,96 +164,174 @@
       attacks.push(...splits); attacks.sort((a, b) => a.t - b.t);
     }
 
-    /* escolha das cordas de acompanhamento por trecho de acorde */
+    /* corda(s) do padrão por trecho: fácil repete a mesma corda; avançado
+     * alterna duas. A corda fica; a CASA muda com a posição do acorde. */
     const innerAttacks = attacks.filter(a => a.kind === 'inner');
     const collides = (t, s) => { const m = melAt(t); return !!m && m.s === s; };
-    const spanInner = new Map(); let prevEasy = null, prevPair = null;
+    const spanStrings = new Map(); let prevEasy = null, prevPair = null;
     for (const sp of spans) {
       const atts = innerAttacks.filter(a => spanAt(a.t) === sp);
-      const cands = innerCands(sp);
-      if (!cands.length) { spanInner.set(sp.idx, []); continue; }
-      const score = x => atts.filter(a => collides(a.t, x.s)).length * 10
-        + ({ 2: 0, 3: 0.3, 1: 0.6 }[x.s] || 1) + (x.f === 0 ? -0.9 : x.f * 0.12);
+      const scoreS = s => atts.filter(a => collides(a.t, s)).length * 10 + ({ 2: 0, 3: 0.3, 1: 0.6 }[s] || 1);
       if (!adv) {
         let best = null;
-        for (const x of cands) {
-          const sc2 = score(x) + (prevEasy !== null && x.s !== prevEasy ? 0.8 : 0);
-          if (!best || sc2 < best.sc2) best = { x, sc2 };
+        for (const s of [1, 2, 3]) {
+          const sc2 = scoreS(s) + (prevEasy !== null && s !== prevEasy ? 0.8 : 0);
+          if (!best || sc2 < best.sc2) best = { s, sc2 };
         }
-        spanInner.set(sp.idx, [best.x]); prevEasy = best.x.s;
+        spanStrings.set(sp.idx, [best.s]); prevEasy = best.s;
       } else {
         let best = null;
-        const combos = [];
-        for (let i = 0; i < cands.length; i++) for (let j = i + 1; j < cands.length; j++) combos.push([cands[i], cands[j]]);
-        if (!combos.length) combos.push([cands[0]]);
-        for (const pair of combos) {
-          let sc2 = pair.reduce((a, x) => a + score(x), 0);
-          if (prevPair) sc2 += pair.filter(x => !prevPair.includes(x.s)).length * 0.5;
+        for (const pair of [[1, 2], [1, 3], [2, 3]]) {
+          let sc2 = pair.reduce((a, s) => a + scoreS(s), 0);
+          if (prevPair) sc2 += pair.filter(s => !prevPair.includes(s)).length * 0.5;
           if (!best || sc2 < best.sc2) best = { pair, sc2 };
         }
-        spanInner.set(sp.idx, best.pair); prevPair = best.pair.map(x => x.s);
+        spanStrings.set(sp.idx, best.pair); prevPair = best.pair;
       }
     }
 
-    /* monta baixo + acompanhamento, pulando toque inviável/colidindo */
+    /* monta baixo + acompanhamento escolhendo a posição do acorde pela
+     * região do soprano: janela de mão de no máximo 3 casas entre notas
+     * pressionadas simultâneas (4 só se inevitável, contado); toque que
+     * exigiria abertura impossível é pulado — sem exceção. */
     const info = { mode, capo, adapted: 0, dropped: 0, tr,
       fs: { bass: 0, inner: 0, innerOffbeat: 0, splits: 0, skipped: 0, skippedCollision: 0, skippedSpan: 0,
+        span4: 0, movableNotes: 0, openNotes: 0,
         substitutedSpans: spans.filter(s => s.substituted).length } };
     let nextId = melNotes.length;
-    const handOk = (t, x) => {
+    const placed = []; // acompanhamento já colocado (para notas seguradas)
+    let prevPos = 1;
+    const handTier = (t, x) => {
       const m = melAt(t);
-      const pressed = [];
-      if (x.f > 0) pressed.push({ s: x.s, f: x.f });
-      const openS = x.f === 0 ? [x.s] : [];
-      if (m && m.f > 0) pressed.push({ s: m.s, f: m.f });
-      if (m && m.f === 0) openS.push(m.s);
-      if (!pressed.length) return true;
+      const pressed = [], openS = [];
+      if (x.f > 0) pressed.push({ s: x.s, f: x.f }); else openS.push(x.s);
+      if (m) { if (m.f > 0) pressed.push({ s: m.s, f: m.f }); else openS.push(m.s); }
+      for (const h of placed) {
+        if (h.t + h.hold <= t + EPS || h.s === x.s) continue;
+        if (h.f > 0) pressed.push({ s: h.s, f: h.f }); else openS.push(h.s);
+      }
+      if (!pressed.length) return 0;
       const fs2 = pressed.map(p => p.f);
-      if (Math.max(...fs2) - Math.min(...fs2) > 4) return false;
-      return DH.fingering.neededFingers(pressed, openS, Math.min(...fs2)) <= 4;
+      const span = Math.max(...fs2) - Math.min(...fs2);
+      if (span > 4) return 9;
+      if (DH.fingering.neededFingers(pressed, openS, Math.min(...fs2)) > 4) return 9;
+      return span <= 3 ? 0 : 1;
     };
     const innerCountByMeasure = new Map();
     attacks.forEach((a, ai) => {
       if (a.t < firstMelT - EPS || a.t >= lastMelEnd - EPS) { info.fs.skipped++; return; }
       const sp = spanAt(a.t); if (!sp) { info.fs.skipped++; return; }
-      let x = null, role = a.kind === 'bass' ? 'bass' : 'inner';
       const m = melAt(a.t);
-      const melEnding = m && a.kind === 'inner' && (m.t + m.d - a.t) <= 0.5 + EPS;
-      const usable = cand => cand && !(m && (m.s === cand.s || m.p === cand.p)) && (handOk(a.t, cand) || melEnding);
+      const cands = [];
+      const pushCand = x => {
+        if (m && (m.s === x.s || m.p === x.p)) return;
+        if (cands.some(y => y.s === x.s && y.f === x.f)) return;
+        cands.push(x);
+      };
       if (a.kind === 'bass') {
         const chordStart = Math.abs(sp.t - a.t) < 0.26;
         const fifth = !chordStart && (adv ? a.beatIdx % 2 === 1 : a.beatIdx === 2);
-        const list = [...bassCands(sp, mod(sp.root + (fifth ? 7 : 0), 12)), ...bassCands(sp, sp.root)];
-        x = list.find(usable) || list[0] || null;
+        const pcs = fifth ? [mod(sp.root + 7, 12), sp.root] : [sp.root];
+        pcs.forEach((pc, pci) => {
+          for (const v of sp.variants) {
+            for (const x of variantStrings(v))
+              if (x.s >= 3 && mod(x.p, 12) === pc) pushCand(Object.assign({ pcRank: pci }, x));
+            for (const s of [5, 4, 3]) { // baixo comum fora do desenho, na janela da posição (ou solto)
+              const f = mod(pc - DH.guitar.OPEN[s] - capo, 12);
+              const inWindow = f === 0 || (v.pos <= 2 ? f <= 3 : (f >= v.pos - 1 && f <= v.pos + 3));
+              if (inWindow) pushCand({ s, f, fin: f === 0 ? 0 : Math.max(1, Math.min(4, f - Math.max(1, v.pos) + 1)), p: DH.guitar.OPEN[s] + f + capo, variant: v, pcRank: pci });
+            }
+          }
+        });
       } else {
-        const pair = spanInner.get(sp.idx) || [];
-        if (!pair.length) { info.fs.skipped++; return; }
-        if (!adv) {
-          x = usable(pair[0]) ? pair[0] : (innerCands(sp).find(usable) || pair[0]);
-        } else {
+        const pattern = spanStrings.get(sp.idx) || [2];
+        let preferred = pattern[0];
+        if (adv) {
           const k = innerCountByMeasure.get(a.mi) || 0;
           innerCountByMeasure.set(a.mi, k + 1);
-          const ordered = pair.map((_, i) => pair[(k + i) % pair.length]);
-          x = ordered.find(usable) || innerCands(sp).find(usable) || ordered[0];
+          preferred = pattern[k % pattern.length];
+        }
+        for (const v of sp.variants)
+          for (const x of variantStrings(v))
+            if (x.s >= 1 && x.s <= 3) pushCand(Object.assign({ pattern, preferred }, x));
+        // corda solta primeiro: mesma altura em corda solta livre substitui a pressionada
+        for (const x of cands.slice()) {
+          if (x.f === 0) continue;
+          const os = DH.guitar.OPEN.indexOf(x.p - capo);
+          if (os >= 0 && os <= 3 && !(m && m.s === os))
+            pushCand({ s: os, f: 0, fin: 0, p: x.p, variant: x.variant, pattern, preferred, openSub: true });
         }
       }
-      if (!x) { info.fs.skipped++; return; }
-      if (m && (m.s === x.s || m.p === x.p)) { info.fs.skipped++; info.fs.skippedCollision++; return; }
-      if (!handOk(a.t, x) && !melEnding) { info.fs.skipped++; info.fs.skippedSpan++; return; }
+      if (!cands.length) { info.fs.skipped++; info.fs.skippedCollision++; return; }
+      let best = null;
+      for (const x of cands) {
+        // corda solta primeiro (regra de W): nota pressionada cuja altura é
+        // de corda solta livre não é escolhida — sai na corda solta. Só vale
+        // pressionada se aquela corda estiver ocupada por outra nota, ou se
+        // a corda solta for de outra voz (ex.: baixo Sol em posição móvel
+        // não vira corda Sol solta, que é região do acompanhamento).
+        if (x.f > 0) {
+          const os = DH.guitar.OPEN.indexOf(x.p - capo);
+          const osInVoice = a.kind === 'bass' ? os >= 3 : os <= 3;
+          if (os >= 0 && osInVoice && os !== x.s && !(m && m.s === os)
+            && !placed.some(h => h.s === os && h.t + h.hold > a.t + EPS)) continue;
+        }
+        const tier = handTier(a.t, x);
+        if (tier > 1) continue;
+        let sc2 = tier * 100 + variantCost(x.variant)
+          + Math.abs(x.variant.pos - prevPos) * 0.35
+          + (x.f === 0 ? (x.openSub ? -6 : a.kind === 'bass' ? -3 : -1.2) : 0.05 * Math.min(x.f, 12));
+        if (a.kind === 'bass') sc2 += (x.pcRank || 0) * 3 + (x.s >= 4 ? 0 : 0.8) + Math.abs(x.p - (45 + capo)) * 0.04;
+        else {
+          if (!x.pattern.includes(x.s)) sc2 += adv ? 4 : 2.5;
+          else if (adv && x.s !== x.preferred) sc2 += 3.5; // alternância das 2 cordas manda no avançado
+          if (x.p > 67 + capo) sc2 += 0.5;
+        }
+        if (!best || sc2 < best.sc2) best = { x, sc2, tier };
+      }
+      if (!best) { info.fs.skipped++; info.fs.skippedSpan++; return; }
+      const x = best.x;
+      if (best.tier === 1) info.fs.span4++;
+      if (x.variant.cls === 'movable') info.fs.movableNotes++;
+      if (x.f === 0) info.fs.openNotes++;
+      // posição da mão: nota pressionada fixa a posição; corda solta deixa a
+      // mão onde o soprano está (ou volta ao começo), sem amarrar o próximo toque
+      prevPos = x.f > 0 ? x.variant.pos : (m && m.f > 0 ? m.f : 1);
       const nxt = attacks.slice(ai + 1).find(y => y.kind === a.kind && y.t > a.t + EPS);
       const iv = nxt ? Math.min(nxt.t - a.t, 2) : 1;
-      notes.push({ id: nextId++, t: a.t, d: Math.max(0.25, iv), hold: Math.min(iv, 1), ring: Math.min(2, iv + 0.5),
-        p: x.p, sp: x.p - capo, role, voice: 2, s: x.s, f: x.f, fin: x.f > 0 ? Math.max(1, x.fin || 1) : 0,
-        pos: Math.max(1, x.f || 1), m: measureOf(a.t), rel: false,
-        accKind: a.kind, offbeat: !!a.offbeat, split: !!a.split, spanIdx: sp.idx, shapeName: sp.name });
+      /* se o soprano sai da janela da mão, o dedo do acompanhamento solta
+       * (marcador não fica longe do soprano fingindo que a mão alcança) */
+      let hold = Math.min(iv, 1);
+      if (x.f > 0) for (const mm of melNotes) {
+        if (mm.t <= a.t + EPS) continue;
+        if (mm.t >= a.t + hold - EPS) break;
+        if (mm.f > 0 && Math.abs(mm.f - x.f) > 3) { hold = Math.max(0.2, mm.t - a.t); break; }
+      }
+      const label = x.variant.cls === 'movable' ? sp.name + ' ' + x.variant.pos + 'ª' : sp.name;
+      const note = { id: nextId++, t: a.t, d: Math.max(0.25, iv), hold, ring: Math.min(2, iv + 0.5),
+        p: x.p, sp: x.p - capo, role: a.kind === 'bass' ? 'bass' : 'inner', voice: 2, s: x.s, f: x.f,
+        fin: x.f > 0 ? Math.max(1, x.fin || 1) : 0,
+        pos: Math.max(1, x.variant.pos || x.f || 1), m: measureOf(a.t), rel: false,
+        accKind: a.kind, offbeat: !!a.offbeat, split: !!a.split, spanIdx: sp.idx,
+        shapeName: label, shapeCls: x.variant.cls, shapePos: x.variant.pos,
+        shapeFrets: x.variant.shape.frets.join(',') };
+      notes.push(note); placed.push(note);
       if (a.kind === 'bass') info.fs.bass++;
       else { info.fs.inner++; if (a.offbeat) info.fs.innerOffbeat++; if (a.split) info.fs.splits++; }
     });
     notes.sort((a, b) => a.t - b.t || b.p - a.p);
     info.adaptedNotes = notes.filter(n => n.adapted).length;
     info.dropped = info.fs.skipped;
+    /* diagramas: as posições realmente usadas (começo do braço e móveis) */
     const used = new Map();
-    spans.forEach(s => { const k = s.shapeRoot + '|' + s.type; if (!used.has(k)) used.set(k, { name: s.name, sound: s.sound, shape: s.shape, cls: s.cls, count: 0 }); used.get(k).count++; });
+    for (const n of placed) {
+      const sp = spans[n.spanIdx];
+      const v = sp.variants.find(vv => vv.shape.frets.join(',') === n.shapeFrets && vv.pos === n.shapePos) || sp.variants[0];
+      const k = n.shapeName + '|' + n.shapeFrets;
+      if (!used.has(k)) used.set(k, { name: n.shapeName, sound: sp.sound, shape: v.shape, cls: v.cls, count: 0 });
+      used.get(k).count++;
+    }
+    if (!used.size) spans.forEach(s => { const k = s.shapeRoot + '|' + s.type; if (!used.has(k)) used.set(k, { name: s.name, sound: s.sound, shape: s.shape, cls: s.cls, count: 0 }); used.get(k).count++; });
     return { notes, chords: spans, shapes: [...used.values()], capo, fifths, info, stats: melRes.stats };
   }
 

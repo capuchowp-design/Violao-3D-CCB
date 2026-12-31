@@ -85,6 +85,46 @@
     return 'other';
   }
 
+  /** Forma móvel (pestana) do mesmo acorde, para acompanhar a região da
+   * melodia quando o soprano sobe no braço (pedido de W, 2026-12-31):
+   * form 'E' = desenho do Mi com pestana na casa da tônica na 6ª corda;
+   * form 'A' = desenho do Lá com pestana na casa da tônica na 5ª corda.
+   * Retorna null se a pestana cairia além da casa 12. */
+  function movableShape(root, type, form) {
+    const F = (form === 'E' ? E_FORM : A_FORM)[type];
+    if (!F) return null;
+    let base = mod(root - (form === 'E' ? 4 : 9), 12);
+    if (base === 0) base = 12;
+    if (base > 12) return null;
+    const frets = F[0].map(x => x < 0 ? -1 : x + base);
+    const fingers = F[1].slice();
+    const idx = frets.map((f, i) => (f === base && fingers[i] === 1) ? i : -1).filter(i => i >= 0);
+    const barre = idx.length >= 2 ? { fret: base, from: Math.min(...idx), to: Math.max(...idx) } : null;
+    return { root, type, frets, fingers, barre, start: base, base, form };
+  }
+
+  /** Todas as posições utilizáveis de um acorde: a forma do começo do braço
+   * (aberta/pestana inicial, cls de shapeClass) + formas móveis E/A mais à
+   * frente, sem duplicar o mesmo desenho. pos = casa-base da posição
+   * (0/1 no começo do braço; casa da pestana nas móveis). */
+  function shapeVariants(root, type) {
+    const out = [], seen = new Set();
+    const push = (shape, cls, pos) => {
+      const k = shape.frets.join(',');
+      if (seen.has(k)) return; seen.add(k);
+      out.push({ shape, cls, pos });
+    };
+    const initial = chordShape(root, type);
+    const iCls = shapeClass(root, type);
+    const iPlayed = initial.frets.filter(f => f > 0);
+    push(initial, iCls, iPlayed.length ? Math.min(...iPlayed) : 0);
+    for (const form of ['E', 'A']) {
+      const sh = movableShape(root, type, form);
+      if (sh) push(sh, sh.base <= 2 ? 'barre' : 'movable', sh.base);
+    }
+    return out;
+  }
+
   /** Posições (corda, casa) possíveis para um tom MIDI. */
   const posCache = new Map();
   function positions(p) {
@@ -92,5 +132,5 @@
     for (let s = 0; s < 6; s++) { const f = p - OPEN[s]; if (f >= 0 && f <= MAXFRET) r.push({ s, f }); }
     posCache.set(p, r); return r;
   }
-  DH.guitar = { OPEN, STRING_NAMES, MAXFRET, chordShape, shapeClass, positions, mod, LOW: 40, HIGH: 64 + MAXFRET };
+  DH.guitar = { OPEN, STRING_NAMES, MAXFRET, chordShape, shapeClass, movableShape, shapeVariants, positions, mod, LOW: 40, HIGH: 64 + MAXFRET };
 })(typeof window !== 'undefined' ? window : globalThis);
